@@ -118,6 +118,16 @@ class FakeVectorStore(VectorStoreInterface):
             "points_count": len(collection["points"]),
         }
 
+    async def list_chunk_ids(self, collection_name: str) -> set[str]:
+        self._check()
+        collection = self.collections.get(collection_name)
+        if collection is None:
+            raise CollectionNotFoundError()
+        return {
+            str(point["payload"].get("chunk_id") or point_id)
+            for point_id, point in collection["points"].items()
+        }
+
     async def insert(
         self,
         collection_name: str,

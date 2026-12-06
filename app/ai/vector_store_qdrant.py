@@ -132,6 +132,26 @@ class QdrantClient(VectorStoreInterface):
         data = response.json()
         return data.get("result", {}) if isinstance(data, dict) else {}
 
+    async def list_chunk_ids(self, collection_name: str) -> set[str]:
+        chunk_ids: set[str] = set()
+        offset: str | int | None = None
+        while True:
+            payload: Dict[str, Any] = {"limit": 256, "with_payload": True, "with_vector": False}
+            if offset is not None:
+                payload["offset"] = offset
+            response = await self._request(
+                "POST", f"/collections/{collection_name}/points/scroll", json=payload
+            )
+            result = response.json().get("result", {})
+            points = result.get("points", [])
+            chunk_ids.update(
+                str(point.get("payload", {}).get("chunk_id") or point.get("id"))
+                for point in points
+            )
+            offset = result.get("next_page_offset")
+            if offset is None:
+                return chunk_ids
+
     @staticmethod
     def vector_size_from_info(info: Dict[str, Any]) -> int | None:
         """Extract the configured vector size from a Qdrant collection info payload."""

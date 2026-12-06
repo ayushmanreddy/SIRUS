@@ -1,0 +1,2 @@
+SIRUS fictional evaluation catalog. The identifier ZEN-42 refers to the Aurora
+sensor. Its list price is 125 fictional credits. The catalog revision is C-7.

@@ -13,6 +13,12 @@ def _registry(tmp_path) -> DocumentRegistry:
     return registry
 
 
+def _lexical_registry(tmp_path) -> DocumentRegistry:
+    registry = DocumentRegistry(f"sqlite:///{(tmp_path / 'lexical.db').as_posix()}", enable_lexical_index=True)
+    registry.initialize()
+    return registry
+
+
 def _record(**overrides) -> DocumentRecord:
     values = {
         "document_id": "doc-1",
@@ -80,3 +86,38 @@ def test_collection_state_upsert(tmp_path):
     assert updated is not None
     assert updated.embedding_model == "other-model"
     assert updated.embedding_dimension == 384
+
+
+def test_lexical_search_preserves_filter_and_provenance(tmp_path):
+    registry = _lexical_registry(tmp_path)
+    registry.index_lexical_chunks("documents_v2", [
+        {"chunk_id": "a", "document_id": "doc-a", "source_document": "a.txt", "page_number": 1, "chunk_index": 0, "content": "FrostBox capacity is 80 litres."},
+        {"chunk_id": "b", "document_id": "doc-b", "source_document": "b.txt", "page_number": 2, "chunk_index": 1, "content": "FrostBox capacity is 120 litres."},
+    ])
+    rows = registry.lexical_search("FrostBox capacity", "documents_v2", 10, "doc-a")
+    assert len(rows) == 1
+    assert rows[0]["chunk_id"] == "a"
+    assert rows[0]["page_number"] == 1
+    assert registry.lexical_count("documents_v2") == 2
+
+
+def test_lexical_search_rejects_malformed_queries_and_is_opt_in(tmp_path):
+    registry = _lexical_registry(tmp_path)
+    registry.index_lexical_chunks("documents_v2", [{"chunk_id": "a", "document_id": "doc-a", "source_document": "a.txt", "page_number": 1, "chunk_index": 0, "content": "safe text"}])
+    assert registry.lexical_search('"unterminated', "documents_v2", 10) == []
+    assert _registry(tmp_path).lexical_search("safe", "documents", 10) == []
+
+
+def test_lexical_search_accepts_normal_question_punctuation(tmp_path):
+    registry = _lexical_registry(tmp_path)
+    registry.index_lexical_chunks("documents_v2", [{"chunk_id": "a", "document_id": "doc-a", "source_document": "a.txt", "page_number": 1, "chunk_index": 0, "content": "FrostBox capacity is 80 litres."}])
+    assert registry.lexical_search("What is FrostBox capacity?", "documents_v2", 10)[0]["chunk_id"] == "a"
+
+
+def test_lexical_indexing_replaces_retry_entries(tmp_path):
+    registry = _lexical_registry(tmp_path)
+    chunk = {"chunk_id": "a", "document_id": "doc-a", "source_document": "a.txt", "page_number": 1, "chunk_index": 0, "content": "first text"}
+    registry.index_lexical_chunks("documents_v2", [chunk])
+    registry.index_lexical_chunks("documents_v2", [{**chunk, "content": "updated text"}])
+    assert registry.lexical_count("documents_v2") == 1
+    assert registry.lexical_search("updated", "documents_v2", 10)[0]["content"] == "updated text"

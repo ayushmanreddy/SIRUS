@@ -1,0 +1,2 @@
+SIRUS fictional policy B. The archive retention period for trial telemetry is
+90 days. This policy applies only to the Borealis pilot.

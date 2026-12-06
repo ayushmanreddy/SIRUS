@@ -19,6 +19,9 @@ service.
 > `/agent/execute_code` endpoint executes Python in a restricted subprocess and is
 > a demo feature; disable or remove it before any shared deployment.
 
+Docker Compose binds the API, Qdrant, and Ollama ports to `127.0.0.1` by
+default. Loopback binding limits network exposure; it is not authentication.
+
 ## Contents
 
 1. [What SIRUS does](#what-sirus-does)
@@ -62,6 +65,8 @@ service.
   the retrieved evidence.
 - Returns structured citations (document, chunk, page, score, excerpt) and says
   it cannot answer when evidence is insufficient.
+- Reports `evidence_retrieved` separately from `grounded`; V1 does not perform
+  claim-level verification, so generated answers are not reported as grounded.
 - Reports liveness, dependency readiness (including whether the configured
   Ollama models are installed), and system status.
 

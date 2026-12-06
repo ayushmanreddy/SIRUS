@@ -29,6 +29,11 @@ class EvidenceChunk(Protocol):
     content: str
 
 
+def format_evidence_block(item: EvidenceChunk) -> str:
+    page = f"page {item.page_number}" if item.page_number is not None else "page unknown"
+    return f"[{item.citation_id}] source: {item.document_name} ({page}), chunk: {item.chunk_id}\n{item.content}"
+
+
 def build_rag_prompt(question: str, evidence: Sequence[EvidenceChunk]) -> tuple[str, str]:
     """Build the system and user prompts for a grounded answer.
 
@@ -37,11 +42,7 @@ def build_rag_prompt(question: str, evidence: Sequence[EvidenceChunk]) -> tuple[
     """
     blocks: list[str] = []
     for item in evidence:
-        page = f"page {item.page_number}" if item.page_number is not None else "page unknown"
-        blocks.append(
-            f"[{item.citation_id}] source: {item.document_name} ({page}), "
-            f"chunk: {item.chunk_id}\n{item.content}"
-        )
+        blocks.append(format_evidence_block(item))
 
     evidence_text = "\n\n".join(blocks) if blocks else "(no evidence retrieved)"
     user_prompt = (

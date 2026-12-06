@@ -90,6 +90,18 @@ class DocumentQueryResponse(BaseModel):
     sources: list[SourceReference]
     model: str
     grounded: bool
+    evidence_retrieved: bool
+    context_tokens_estimated: int
+    context_token_count_exact: bool
+    claims: list["ClaimReference"]
+
+
+class ClaimReference(BaseModel):
+    text: str
+    citation_ids: list[int]
+    status: str
+    provenance_valid: bool
+    semantic_verified: bool
 
 
 class AnalyzeResponse(BaseModel):
@@ -125,7 +137,9 @@ async def ingest_document(
     container: AppContainer = get_container(request)
     max_bytes = container.settings.max_upload_mb * 1024 * 1024
     data = await _read_upload_limited(file, max_bytes)
-    result = await container.ingestion_service.ingest(file.filename, file.content_type, data)
+    result = await container.ingestion_service.ingest(
+        file.filename, file.content_type, data, correlation_id=request.state.correlation_id
+    )
     record = result.record
     return IngestResponse(
         document_id=record.document_id,
@@ -180,6 +194,7 @@ async def query_documents(
         payload.question,
         top_k=payload.top_k,
         document_id=payload.document_id,
+        correlation_id=request.state.correlation_id,
     )
     sources = [
         SourceReference(
@@ -203,6 +218,10 @@ async def query_documents(
         sources=sources,
         model=result.model,
         grounded=result.grounded,
+        evidence_retrieved=result.evidence_retrieved,
+        context_tokens_estimated=result.context_tokens_estimated,
+        context_token_count_exact=result.context_token_count_exact,
+        claims=[ClaimReference(**claim.__dict__) for claim in result.claims],
     )
 
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.errors import DocumentNotFoundError
+from app.errors import CollectionCompatibilityError, DocumentNotFoundError
 from app.llm_client import ModelUnavailableError
 from app.rag.prompts import NO_EVIDENCE_ANSWER
 from app.rag.retrieval import RetrievalService
@@ -46,12 +46,31 @@ async def test_query_answers_from_seeded_document(container):
     _prepare(container)
     document_id = await _ingest(container)
     result = await container.query_service.answer("What is the capital of France?")
-    assert result.grounded is True
+    assert result.grounded is False
+    assert result.evidence_retrieved is True
     assert result.sources
     assert result.sources[0].document_id == document_id
     assert result.sources[0].document_name == "france.txt"
     assert result.sources[0].citation_id == 1
     assert "system" in container.llm_client.calls[0]
+
+
+@pytest.mark.asyncio
+async def test_query_rejects_active_embedding_dimension_mismatch(container):
+    _prepare(container)
+    await _ingest(container)
+    container.embedding_provider.dimension = 8
+    with pytest.raises(CollectionCompatibilityError):
+        await container.query_service.answer("What is the capital of France?")
+
+
+@pytest.mark.asyncio
+async def test_query_rejects_active_embedding_model_mismatch(container):
+    _prepare(container)
+    await _ingest(container)
+    container.embedding_provider.model_name = "replacement-model"
+    with pytest.raises(CollectionCompatibilityError):
+        await container.query_service.answer("What is the capital of France?")
 
 
 @pytest.mark.asyncio

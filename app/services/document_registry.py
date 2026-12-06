@@ -1,6 +1,7 @@
 ﻿from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -36,6 +37,20 @@ CREATE TABLE IF NOT EXISTS collection_state (
     created_at TEXT NOT NULL
 );
 """
+
+_LEXICAL_SCHEMA = """
+CREATE VIRTUAL TABLE IF NOT EXISTS lexical_chunks USING fts5(
+    chunk_id UNINDEXED,
+    document_id UNINDEXED,
+    source_document UNINDEXED,
+    page_number UNINDEXED,
+    chunk_index UNINDEXED,
+    collection_name UNINDEXED,
+    content
+);
+"""
+
+_LEXICAL_STOP_WORDS = frozenset({"a", "an", "are", "does", "how", "is", "of", "the", "what", "which", "who"})
 
 
 @dataclass
@@ -91,10 +106,11 @@ class DocumentRegistry:
     Keeping it separate makes listing documents and idempotent ingestion cheap.
     """
 
-    def __init__(self, database_url: str) -> None:
+    def __init__(self, database_url: str, *, enable_lexical_index: bool = False) -> None:
         if not database_url.startswith("sqlite:///"):
             raise ValueError("SIRUS V1 supports a local SQLite database only")
         self.path = Path(database_url.removeprefix("sqlite:///"))
+        self.enable_lexical_index = enable_lexical_index
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path, timeout=10)
@@ -118,6 +134,8 @@ class DocumentRegistry:
         with self._connection() as connection:
             connection.executescript(_DOCUMENTS_SCHEMA)
             connection.executescript(_COLLECTION_SCHEMA)
+            if self.enable_lexical_index:
+                connection.executescript(_LEXICAL_SCHEMA)
 
     def find_duplicate(
         self,
@@ -163,6 +181,97 @@ class DocumentRegistry:
                     json.dumps(record.chunks, sort_keys=True),
                 ),
             )
+
+    def index_lexical_chunks(self, collection_name: str, chunks: list[dict]) -> None:
+        if not self.enable_lexical_index or not chunks:
+            return
+        unique_chunks = {str(chunk["chunk_id"]): chunk for chunk in chunks}
+        with self._connection() as connection:
+            connection.executemany(
+                "DELETE FROM lexical_chunks WHERE collection_name = ? AND chunk_id = ?",
+                [(collection_name, chunk_id) for chunk_id in unique_chunks],
+            )
+            connection.executemany(
+                "INSERT INTO lexical_chunks (chunk_id, document_id, source_document, page_number, chunk_index, collection_name, content) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        chunk["chunk_id"], chunk["document_id"], chunk["source_document"],
+                        chunk["page_number"], chunk["chunk_index"], collection_name, chunk["content"],
+                    )
+                    for chunk in unique_chunks.values()
+                ],
+            )
+
+    def remove(self, document_id: str) -> None:
+        with self._connection() as connection:
+            if self.enable_lexical_index:
+                connection.execute("DELETE FROM lexical_chunks WHERE document_id = ?", (document_id,))
+            connection.execute("DELETE FROM documents WHERE document_id = ?", (document_id,))
+
+    def consistency_diagnostics(self, collection_name: str, qdrant_chunk_ids: set[str]) -> dict:
+        """Compare registry, FTS5, and Qdrant chunk IDs without modifying either store."""
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT chunks_json FROM documents WHERE collection_name = ?", (collection_name,)
+            ).fetchall()
+            registry_ids = {
+                str(chunk["chunk_id"])
+                for row in rows
+                for chunk in json.loads(row["chunks_json"] or "[]")
+                if chunk.get("chunk_id")
+            }
+            lexical_ids = set()
+            if self.enable_lexical_index:
+                lexical_ids = {
+                    str(row[0])
+                    for row in connection.execute(
+                        "SELECT chunk_id FROM lexical_chunks WHERE collection_name = ?",
+                        (collection_name,),
+                    )
+                }
+
+        return {
+            "collection_name": collection_name,
+            "lexical_index_enabled": self.enable_lexical_index,
+            "registry_chunk_count": len(registry_ids),
+            "qdrant_chunk_count": len(qdrant_chunk_ids),
+            "lexical_chunk_count": len(lexical_ids),
+            "missing_from_qdrant": sorted(registry_ids - qdrant_chunk_ids),
+            "orphaned_in_qdrant": sorted(qdrant_chunk_ids - registry_ids),
+            "missing_from_lexical": sorted(registry_ids - lexical_ids),
+            "orphaned_in_lexical": sorted(lexical_ids - registry_ids),
+        }
+
+    def lexical_search(self, query: str, collection_name: str, limit: int, document_id: str | None = None) -> list[dict]:
+        query = query.strip()
+        if query.count('"') % 2:
+            return []
+        query = " AND ".join(
+            token for token in re.findall(r"[A-Za-z0-9_]+", query.lower())
+            if token not in _LEXICAL_STOP_WORDS
+        )
+        if not self.enable_lexical_index or not query:
+            return []
+        filter_sql = "collection_name = ?" + (" AND document_id = ?" if document_id else "")
+        parameters: list[object] = [query, collection_name]
+        if document_id:
+            parameters.append(document_id)
+        parameters.append(limit)
+        try:
+            with self._connection() as connection:
+                rows = connection.execute(
+                    f"SELECT chunk_id, document_id, source_document, page_number, chunk_index, content, bm25(lexical_chunks) AS rank FROM lexical_chunks WHERE lexical_chunks MATCH ? AND {filter_sql} ORDER BY rank, chunk_id LIMIT ?",
+                    parameters,
+                ).fetchall()
+        except sqlite3.OperationalError:
+            return []
+        return [dict(row) for row in rows]
+
+    def lexical_count(self, collection_name: str) -> int:
+        if not self.enable_lexical_index:
+            return 0
+        with self._connection() as connection:
+            return int(connection.execute("SELECT COUNT(*) FROM lexical_chunks WHERE collection_name = ?", (collection_name,)).fetchone()[0])
 
     def list_documents(self, limit: int = 50, offset: int = 0) -> tuple[list[DocumentRecord], int]:
         with self._connection() as connection:
