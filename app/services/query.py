@@ -18,7 +18,7 @@ from app.llm_client import ModelUnavailableError, OllamaClient
 from app.rag.prompts import NO_EVIDENCE_ANSWER, build_rag_prompt, is_insufficient_answer
 from app.rag.context_budget import select_evidence, unbudgeted_evidence_selection
 from app.rag.retrieval import RetrievalService, RetrievedChunk
-from app.rag.verification import ClaimVerification, verify_claims
+from app.rag.verification import ClaimVerification, verify_claims, verify_semantically
 from app.services.document_registry import DocumentRegistry
 
 logger = logging.getLogger("sirus.services.query")
@@ -136,9 +136,10 @@ class QueryService:
             answer = NO_EVIDENCE_ANSWER
         claims = verify_claims(answer, sources)
 
-        # Retrieved passages are not claim-level verification. Keep the existing
-        # field false until V2 adds a verifier, and expose retrieval separately.
         grounded = False
+        if self._settings.structured_processing_enabled and answer != NO_EVIDENCE_ANSWER:
+            claims = await verify_semantically(answer, sources, claims, self._llm, model)
+            grounded = bool(claims) and all(c.semantic_verified and c.status == "supported" for c in claims)
 
         self._audit.record(
             "document.question_answered",

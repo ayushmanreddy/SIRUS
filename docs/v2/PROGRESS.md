@@ -78,7 +78,51 @@
 
 ## Current Milestone
 
-Phase 5.2: Context-budget validation complete.
+Phase 6.4 implementation/evaluation completed; recall acceptance target remains
+unmet. Added schema-constrained Ollama verification, clarified coverage semantics,
+and reject duplicate JSON keys. Provenance/exact-span/coverage checks, fail-closed
+handling and one additional call maximum remain intact; V1 generation is unchanged.
+Separate six-case development run: precision/recall `1.0/0.8`. Fresh 20-case
+held-out run (24 atoms): precision/recall/F1 `1.0/0.6923/0.8182`, 9 TP/0 FP/4 FN,
+zero observed false grounding (0/20), p50/p95 `2127.012/6871.821 ms`, no timeouts.
+No held-out tuning. Full diagnosis, raw runs and limitations are recorded in
+`docs/v2/evaluations/phase6-4-*`. Baseline overlapping failure flags: extraction
+compound units 2, schema 2, incomplete coverage 13, missing/wrong verdict units 3,
+quote mismatch 2, false-negative semantic verdict 3, citation prechecks 3.
+Fresh held-out: schema/quote/missing-verdict failures 0; incomplete coverage 9,
+compound units 2, semantic false negative 1, citation prechecks 2. Remaining misses
+are a duration paraphrase, a mixed compound unit and two invalid/absent citations.
+
+Phase 6.3: isolated live, paired fixed-answer verification evaluation completed.
+New pre-labeled challenge set: 20 cases / 25 factual assertions; assistant-authored
+before inference, independently of model verdicts (not human-reviewed). Existing
+`llama3.2:3b` only; production verifier and previous frozen benchmarks unchanged.
+Enabled precision/recall/F1: `1.0/0.1667/0.2857` (2 TP, 0 FP, 10 FN); disabled:
+`undefined/0/0` because it cannot grant semantic support. False grounding `0/20`
+in both modes, enabled grounding `2/20`. Both answer abstention `0`, fixed-answer
+correctness `0.35`, timeout rate `0`. Enabled p50/p95 verification-path latency
+`2181.924/6671.222 ms`; disabled `0.032/0.081 ms`.
+Raw prompts/verdicts, dataset hash, definitions, failure examples and limitations:
+`docs/v2/evaluations/phase6-verification-v1.{json,md}`. Low recall reflects coverage,
+schema and quote failures. This is not end-to-end generated-answer evaluation.
+No service processes were started; the evaluation runner exited normally.
+
+Phase 6.2: Batched semantic verification implemented for structured/V2 answers.
+The existing answer model receives the full answer, numbered claim units and
+selected evidence in at most one additional call (30-second deadline, no retry).
+Strict verdict structure, complete unit coverage, valid cited source IDs and
+nonempty exact supporting substrings are required. All units must be semantically
+supported before `grounded=true`; invalid output, missing claims, uncited claims,
+contradictions and timeouts fail closed. Exact quotes are exposed per claim.
+V1 retains its single-call behavior and `grounded=false`. Rejected verification
+does not rewrite the generated answer; it returns ungrounded diagnostics.
+
+Limitations: extraction remains sentence-level; the verifier must assess every
+assertion in compound units and report missing coverage. Entailment and injection
+resistance depend on the existing model, not substring matching. Exact-span checks
+prove quote origin, not factual support. Phase 6.3 supplies an initial small live
+sample; broad accuracy and injection robustness remain unestablished. Provenance validation
+is against selected-source metadata, not independent registry authentication.
 
 ## Architectural Decisions
 
@@ -89,6 +133,12 @@ Phase 5.2: Context-budget validation complete.
 
 ## Pending
 
+- Phase 8: Phase 5 context stress benchmarks exceeding the default budget,
+  including overlap/conflict-heavy evidence and evidence-retention measurements.
+- Phase 8: repeated-run evaluation with controlled warm-up/order to quantify
+  answer and latency variance; current single-run differences are inconclusive.
+- Phase 8: independently human-reviewed verification labels, repeated held-out
+  semantic evaluation and end-to-end generated-answer correctness measurement.
 - Run isolated dense, sparse, and hybrid frozen-corpus benchmarks with identical
   top_k=4, then compare results by query category.
 
@@ -116,6 +166,14 @@ Phase 5.2: Context-budget validation complete.
 - Full Phase 5.1: `133 passed, 1 skipped, 7 warnings` in 23.80s.
 - Targeted Phase 5.2: `40 passed, 1 warning` in 4.78s.
 - Full Phase 5.2: `135 passed, 1 skipped, 7 warnings` in 25.59s.
+- Targeted Phase 6.1: `32 passed, 1 warning` in 7.21s.
+- Full Phase 6.1: `137 passed, 1 skipped, 7 warnings` in 40.59s.
+- Targeted Phase 6.2: `55 passed, 1 warning` in 7.06s.
+- Full Phase 6.2: `160 passed, 1 skipped, 7 warnings` in 29.63s.
+- Targeted Phase 6.3: `27 passed, 1 warning` in 0.92s.
+- Full Phase 6.3: `162 passed, 1 skipped, 7 warnings` in 31.13s.
+- Targeted Phase 6.4: `36 passed, 1 warning` in 0.99s.
+- Full Phase 6.4: `167 passed, 1 skipped, 7 warnings` in 31.97s.
 - Warnings are third-party Starlette/EasyOCR/PyTorch deprecations and CPU
   pin-memory behavior; no test failures occurred.
 - Embedding runtime diagnosis confirmed Ollama 0.40.21 cannot launch
@@ -126,4 +184,5 @@ Phase 5.2: Context-budget validation complete.
 
 ## Exact Next Action
 
-Review the Phase 5.2 limitations and approve the next V2 milestone.
+Review Phase 6.4's unmet 80% recall target. Any further improvements require
+development cases and a new held-out evaluation; preserve existing frozen labels.

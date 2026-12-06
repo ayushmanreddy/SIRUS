@@ -64,3 +64,18 @@ async def test_health_checks_required_model():
     missing = await client.health("does-not-exist")
     assert missing["status"] == "unhealthy"
     assert "not installed" in missing["detail"]
+
+
+@pytest.mark.asyncio
+async def test_generate_passes_structured_schema_without_changing_model():
+    schema = {"type": "object", "properties": {"accepted": {"type": "boolean"}}}
+
+    async def handler(request):
+        body = json.loads(request.content)
+        assert body["format"] == schema
+        assert body["model"] == "llama3.2:3b"
+        assert body["options"]["temperature"] == 0.0
+        return httpx.Response(200, json={"response": '{"accepted":false}'})
+
+    client = OllamaClient("http://localhost:11434", 10, httpx.MockTransport(handler))
+    assert await client.generate("llama3.2:3b", "data", response_schema=schema, temperature=0.0) == '{"accepted":false}'

@@ -102,6 +102,7 @@ class ClaimReference(BaseModel):
     status: str
     provenance_valid: bool
     semantic_verified: bool
+    supporting_spans: list[dict] = Field(default_factory=list)
 
 
 class AnalyzeResponse(BaseModel):

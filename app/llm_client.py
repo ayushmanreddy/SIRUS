@@ -77,6 +77,7 @@ class OllamaClient:
         *,
         system: str | None = None,
         temperature: float | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
         payload: dict[str, Any] = {
             "model": model,
@@ -87,6 +88,8 @@ class OllamaClient:
             payload["system"] = system
         if temperature is not None:
             payload["options"] = {"temperature": temperature}
+        if response_schema is not None:
+            payload["format"] = response_schema
 
         try:
             async with httpx.AsyncClient(
