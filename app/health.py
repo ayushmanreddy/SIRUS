@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
 from app.config import Settings
 from app.dependencies import AppContainer
+from app.errors import CollectionNotFoundError
 
 logger = logging.getLogger("sirus.health")
 
@@ -45,10 +47,18 @@ async def readiness(settings: Settings, container: AppContainer) -> list[CheckRe
 
     vector = await container.vector_store.health()
     vector_ready = vector.get("status") == "healthy"
+    vector_detail = "reachable" if vector_ready else str(vector.get("detail", "unavailable"))
+    if vector_ready and await asyncio.to_thread(container.registry.count) > 0:
+        try:
+            await container.vector_store.get_collection_info(settings.qdrant_collection)
+        except CollectionNotFoundError:
+            vector_ready, vector_detail = False, "active collection is missing"
+        except Exception:  # Query availability requires an active collection probe.
+            vector_ready, vector_detail = False, "active collection is unavailable"
     vector_check = CheckResult(
         "vector_store",
         "ready" if vector_ready else "unavailable",
-        "reachable" if vector_ready else str(vector.get("detail", "unavailable")),
+        vector_detail,
     )
 
     embedding = await container.embedding_provider.health()

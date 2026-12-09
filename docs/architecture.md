@@ -6,6 +6,14 @@ SIRUS V1 is a single-process FastAPI service plus two local dependencies:
 - **Ollama** for embeddings and text generation.
 - **SQLite** for the document registry and redacted audit events.
 
+## Release modes
+
+V1 dense retrieval is the stable trusted-local default. It returns `sources` and
+`evidence_retrieved`, but `grounded` remains false because V1 has no semantic
+claim-verification call. V2 structured/hybrid retrieval, diversification and
+claim verification are opt-in experimental preview features. They require isolated
+collections and are not a default or replacement for V1 data.
+
 ```mermaid
 flowchart TD
     subgraph Client
@@ -85,8 +93,10 @@ startup; tests construct the same container with fake providers.
    (with an optional `document_id` filter), and drops chunks below the configured
    score threshold.
 4. `build_rag_prompt` creates numbered evidence blocks and a strict system prompt.
-5. The LLM answer is normalized. An explicit insufficiency response becomes
-   `grounded: false`; dependency failures become HTTP 503, never a fake answer.
+5. The LLM answer is normalized. V1 reports retrieved evidence separately and
+   remains `grounded: false`; opt-in V2 reports `grounded: true` only when every
+   claim is semantically verified. Dependency failures become HTTP 503, never a
+   fake answer.
 6. Structured sources always come from Qdrant payloads, so citations cannot be
    invented by the model.
 
@@ -109,6 +119,8 @@ startup; tests construct the same container with fake providers.
 - `CHUNK_OVERLAP < CHUNK_SIZE`.
 - SQLite is the only supported metadata store in V1.
 - `offline-demo` rejects public model/vector endpoints.
+- V1 keeps `STRUCTURED_PROCESSING_ENABLED=false` and `RETRIEVAL_MODE=dense`.
+- V2 preview uses a separate collection/database; it must not mutate V1 data.
 - `EMBEDDING_MODEL` must match the model that built the collection.
 - `LLM_MODEL` and `EMBEDDING_MODEL` must exist in Ollama for readiness.
 

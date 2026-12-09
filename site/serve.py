@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,9 +10,20 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
-BACKEND = "http://127.0.0.1:8000"
 MAX_BODY_BYTES = 12 * 1024 * 1024
 DOCUMENT_ID = re.compile(r"^/documents/[^/]+$")
+BACKENDS = {
+    "v1": {"url": "http://127.0.0.1:8000", "label": "V1 stable", "experimental": False},
+    "v2-baseline": {"url": "http://127.0.0.1:8002", "label": "V2 baseline preview", "experimental": True},
+    "v2-optimized": {"url": "http://127.0.0.1:8001", "label": "V2 optimized preview", "experimental": True},
+}
+
+
+def backend_configuration(name: str) -> dict[str, str | bool]:
+    try:
+        return dict(BACKENDS[name]) | {"name": name}
+    except KeyError as error:
+        raise ValueError(f"Unsupported backend {name!r}.") from error
 
 
 def allowed(method: str, path: str) -> bool:
@@ -56,6 +68,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
             return
+        if parsed.path == "/api/interface/config":
+            body = json.dumps(self.server.backend).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if parsed.path.startswith("/api/"):
             self._proxy("GET", parsed)
             return
@@ -82,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(413, "Request exceeds the local interface size limit")
             return
         body = self.rfile.read(length) if length else None
-        url = BACKEND + path + (("?" + parsed.query) if parsed.query else "")
+        url = self.server.backend["url"] + path + (("?" + parsed.query) if parsed.query else "")
         headers = {}
         content_type = self.headers.get("Content-Type")
         if content_type:
@@ -115,10 +136,16 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    server = ThreadingHTTPServer(("127.0.0.1", 8080), Handler)
-    print("SIRUS local interface: http://127.0.0.1:8080")
+    parser = argparse.ArgumentParser(description="Serve the local SIRUS interface.")
+    parser.add_argument("--backend", choices=sorted(BACKENDS), default="v1")
+    parser.add_argument("--port", type=int, default=8080)
+    args = parser.parse_args()
+    backend = backend_configuration(args.backend)
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    server.backend = backend
+    print(f"SIRUS local interface: http://127.0.0.1:{args.port}")
     print("Bound to this computer only. Keep this window open.")
-    print("SIRUS API should be running at http://127.0.0.1:8000")
+    print(f"Active configuration: {backend['label']} ({backend['url']})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

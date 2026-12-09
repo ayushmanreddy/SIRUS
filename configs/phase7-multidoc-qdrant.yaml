@@ -1,0 +1,6 @@
+storage:
+  storage_path: E:/SIRUS-TEMP/phase7-multidoc-qdrant
+service:
+  host: 127.0.0.1
+  http_port: 6342
+  grpc_port: 6343

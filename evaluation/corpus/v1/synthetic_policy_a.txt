@@ -1,0 +1,2 @@
+SIRUS fictional policy A. The archive retention period for trial telemetry is
+30 days. This policy applies only to the Aurora pilot.

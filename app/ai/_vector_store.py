@@ -138,5 +138,9 @@ class VectorStoreInterface(ABC):
     async def get_collection_info(self, collection_name: str) -> Dict[str, Any]:
         """Get information about a specific collection."""
 
+    @abstractmethod
+    async def list_chunk_ids(self, collection_name: str) -> set[str]:
+        """Return chunk IDs for read-only consistency diagnostics."""
+
     async def close(self) -> None:
         """Release network resources. Implementations may override."""

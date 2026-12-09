@@ -37,7 +37,9 @@ class AppContainer:
 
 def build_container(settings: Settings) -> AppContainer:
     audit = AuditStore(settings.database_url)
-    registry = DocumentRegistry(settings.database_url)
+    registry = DocumentRegistry(
+        settings.database_url, enable_lexical_index=settings.structured_processing_enabled
+    )
     embedding_provider = OllamaEmbeddingProvider(
         base_url=settings.embedding_service_url,
         model_name=settings.embedding_model,
@@ -54,8 +56,12 @@ def build_container(settings: Settings) -> AppContainer:
         embedding_provider=embedding_provider,
         vector_store=vector_store,
         collection_name=settings.qdrant_collection,
-        default_top_k=settings.retrieval_top_k,
-        score_threshold=settings.retrieval_score_threshold,
+            default_top_k=settings.retrieval_top_k,
+            score_threshold=settings.retrieval_score_threshold,
+            registry=registry,
+             mode=settings.effective_retrieval_mode,
+            candidate_limit=settings.retrieval_candidate_limit,
+            rrf_rank_constant=settings.rrf_rank_constant,
     )
     ingestion = IngestionService(
         settings=settings,

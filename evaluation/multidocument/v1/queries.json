@@ -1,0 +1,27 @@
+{
+  "version": "multidocument-v1",
+  "label_provenance": "Assistant-authored before Phase 7.3 inference; frozen without benchmark-driven tuning.",
+  "documents": "evaluation/corpus/v1/documents.json",
+  "queries": [
+    {"id":"m01","category":"comparison","question":"Compare Aurora and Borealis telemetry retention.","required":["synthetic-policy-a","synthetic-policy-b"],"spans":["30 days","90 days"],"conflict":true},
+    {"id":"m02","category":"comparison","question":"Which pilot has the shorter telemetry retention period?","required":["synthetic-policy-a","synthetic-policy-b"],"spans":["30 days","90 days"]},
+    {"id":"m03","category":"synthesis","question":"How does the stale-reading incident affect the version 2.9 release gate?","required":["incident-2026-11-12","decision-log-2026-11-20"],"spans":["reconnect test","seven consecutive days"]},
+    {"id":"m04","category":"synthesis","question":"What response links a stale dashboard to support guidance?","required":["incident-2026-11-12","support-playbook"],"spans":["local display","monitor connection"]},
+    {"id":"m05","category":"synthesis","question":"How do Q3 sensor delays relate to the December decision?","required":["q3-operations","decision-log-2026-11-20"],"spans":["two-week buffer","remain in place through December"]},
+    {"id":"m06","category":"comparison","question":"Compare the Q3 delivery target with the achieved rate.","required":["company-profile","q3-operations"],"spans":["95 percent","92.9 percent"]},
+    {"id":"m07","category":"comparison","question":"Compare the incident duration with the support acknowledgement target.","required":["incident-2026-11-12","support-playbook"],"spans":["3 hours and 18 minutes","four business hours"]},
+    {"id":"m08","category":"synthesis","question":"Who owns quality assurance and the reconnect test?","required":["company-profile","incident-2026-11-12"],"spans":["Leena Rao leads quality assurance","Leena Rao owns the reconnect test"]},
+    {"id":"m09","category":"conflict","question":"Do the two telemetry policies agree on a single retention period?","required":["synthetic-policy-a","synthetic-policy-b"],"spans":["30 days","90 days"],"conflict":true},
+    {"id":"m10","category":"comparison","question":"Compare the Aurora sensor price and telemetry retention.","required":["synthetic-catalog","synthetic-policy-a"],"spans":["125 fictional credits","30 days"]},
+    {"id":"m11","category":"synthesis","question":"What supplier delay led to the temporary buffer?","required":["q3-operations"],"spans":["Veda Components","two-week buffer"]},
+    {"id":"m12","category":"synthesis","question":"What version followed rollback and what pilot size was approved?","required":["incident-2026-11-12","decision-log-2026-11-20"],"spans":["version 2.7","50 FrostBox-80 units"]},
+    {"id":"m13","category":"comparison","question":"Compare the support temperature escalation threshold with the incident scope.","required":["support-playbook","incident-2026-11-12"],"spans":["above 8 degrees Celsius","18 FrostBox-80 lockers"]},
+    {"id":"m14","category":"distractor","question":"What was the Q3 on-time delivery rate?","required":["q3-operations"],"spans":["92.9 percent"]},
+    {"id":"m15","category":"distractor","question":"Who chairs the version 2.9 review?","required":["decision-log-2026-11-20"],"spans":["Mira Sen"]},
+    {"id":"m16","category":"partial","question":"What is Northstar's Pune address and Q3 delivery rate?","required":["q3-operations"],"spans":["92.9 percent"],"partial":true},
+    {"id":"m17","category":"missing","question":"What is the 2027 sales target?","required":[],"spans":[],"answerable":false},
+    {"id":"m18","category":"missing","question":"When is the public version 2.9 launch?","required":[],"spans":[],"answerable":false},
+    {"id":"m19","category":"partial","question":"Compare Aurora retention with Borealis sensor price.","required":["synthetic-policy-a"],"spans":["30 days"],"partial":true},
+    {"id":"m20","category":"conflict","question":"State the retention period for each named pilot without combining their policies.","required":["synthetic-policy-a","synthetic-policy-b"],"spans":["Aurora","Borealis","30 days","90 days"],"conflict":true}
+  ]
+}

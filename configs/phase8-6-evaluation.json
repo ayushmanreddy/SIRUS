@@ -1,0 +1,11 @@
+{
+  "vector_store_url": "http://127.0.0.1:6342",
+  "llm_service_url": "http://127.0.0.1:11434",
+  "embedding_service_url": "http://127.0.0.1:11434",
+  "models": {"answer": "llama3.2:3b", "embedding": "nomic-embed-text"},
+  "configurations": {
+    "v1_dense": {"port": 8000, "database": "sqlite:///E:/SIRUS-TEMP/phase86-v1.db", "collection": "evaluation_phase86_v1_dense", "structured": false, "retrieval": "dense", "relevance_aware": true, "atomic_guidance": true},
+    "v2_baseline": {"port": 8002, "database": "sqlite:///E:/SIRUS-TEMP/phase86-v2-baseline.db", "collection": "evaluation_phase86_v2_baseline", "structured": true, "retrieval": "hybrid", "relevance_aware": false, "atomic_guidance": false},
+    "v2_optimized": {"port": 8001, "database": "sqlite:///E:/SIRUS-TEMP/phase86-v2-optimized.db", "collection": "evaluation_phase86_v2_optimized", "structured": true, "retrieval": "hybrid", "relevance_aware": true, "atomic_guidance": true}
+  }
+}

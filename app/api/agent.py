@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_container
+from app.errors import CodeExecutionDisabledError
 from app.llm_client import ModelUnavailableError
 from app.router import TaskType, classify_task, pick_model
 from app.sandbox import run_python
@@ -62,6 +63,8 @@ async def generate_agent_response(request: Request, payload: GenerateRequest) ->
 @router.post("/agent/execute_code", response_model=CodeExecutionResponse)
 async def execute_code(request: Request, payload: CodeExecutionRequest) -> CodeExecutionResponse:
     container = get_container(request)
+    if not container.settings.enable_code_execution:
+        raise CodeExecutionDisabledError()
     result = run_python(payload.code)
     container.audit.record(
         "code_execution",

@@ -36,6 +36,22 @@ def test_prompt_handles_no_evidence():
     assert "(no evidence retrieved)" in user
 
 
+def test_cross_document_prompt_requires_source_specific_comparisons_and_partial_answers():
+    system, _ = build_rag_prompt("Compare sources", [_chunk()], organize=True)
+    assert "citations for every source" in system
+    assert "Never silently choose one source" in system
+    assert "only part of the question" in system
+    assert "one factual claim per sentence" in system
+    assert "citation immediately" in system
+
+
+def test_atomic_guidance_is_v2_only_and_can_be_disabled_for_development_baseline():
+    v1, _ = build_rag_prompt("Question", [_chunk()])
+    baseline, _ = build_rag_prompt("Question", [_chunk()], organize=True, atomic_guidance=False)
+    assert "one factual claim per sentence" not in v1
+    assert "one factual claim per sentence" not in baseline
+
+
 def test_insufficient_answer_detection():
     assert is_insufficient_answer("")
     assert is_insufficient_answer(NO_EVIDENCE_ANSWER)

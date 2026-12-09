@@ -1,0 +1,12 @@
+{
+  "version": "generation-verification-development-v1",
+  "label_provenance": "Assistant-authored development cases; frozen separately from held-out benchmarks.",
+  "cases": [
+    {"id":"g01","focus":"atomic_citations","question":"State the manager and founder.","evidence":"Suri manages the archive. Tavi founded it."},
+    {"id":"g02","focus":"duration_paraphrase","question":"How long may maps be borrowed?","evidence":"The archive lends maps for fourteen days."},
+    {"id":"g03","focus":"semantic_paraphrase","question":"Who reviews access requests?","evidence":"Tavi reviews access requests."},
+    {"id":"g04","focus":"compound_partial","question":"State the cabinet count and price.","evidence":"The cabinet has 16 drawers. Its price is not documented."},
+    {"id":"g05","focus":"comparison_citations","question":"Compare Aurora and Borealis retention.","evidence":"Aurora retention is 30 days. Borealis retention is 90 days."},
+    {"id":"g06","focus":"missing_information","question":"State the archive address.","evidence":"The archive address is not recorded."}
+  ]
+}

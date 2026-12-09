@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "documents": {
+    "company-profile": "examples/northstar-cold-chain/01_company_profile.txt",
+    "q3-operations": "examples/northstar-cold-chain/02_q3_operations_report.txt",
+    "incident-2026-11-12": "examples/northstar-cold-chain/03_incident_report_2026-11-12.txt",
+    "decision-log-2026-11-20": "examples/northstar-cold-chain/04_decision_log_2026-11-20.txt",
+    "support-playbook": "examples/northstar-cold-chain/05_customer_support_playbook.txt",
+    "synthetic-catalog": "evaluation/corpus/v1/synthetic_catalog.txt",
+    "synthetic-policy-a": "evaluation/corpus/v1/synthetic_policy_a.txt",
+    "synthetic-policy-b": "evaluation/corpus/v1/synthetic_policy_b.txt"
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "model": "llama3.2:3b",
+  "cases": [
+    {
+      "id": "g01",
+      "focus": "atomic_citations",
+      "modes": {
+        "baseline": {
+          "answer": "According to the evidence, Suri manages the archive [1], and Tavi founded it.",
+          "claim_count": 1,
+          "grounded": true,
+          "rejections": []
+        },
+        "revised": {
+          "answer": "The manager of the archive is Suri [1], and the founder is Tavi [1].",
+          "claim_count": 1,
+          "grounded": true,
+          "rejections": []
+        }
+      }
+    },
+    {
+      "id": "g02",
+      "focus": "duration_paraphrase",
+      "modes": {
+        "baseline": {
+          "answer": "According to the evidence, maps may be borrowed for fourteen days [1].",
+          "claim_count": 1,
+          "grounded": true,
+          "rejections": []
+        },
+        "revised": {
+          "answer": "Maps may be borrowed for fourteen days [1].",
+          "claim_count": 1,
+          "grounded": true,
+          "rejections": []
+        }
+      }
+    },
+    {
+      "id": "g03",
+      "focus": "semantic_paraphrase",
+      "modes": {
+        "baseline": {
+          "answer": "Tavi reviews access requests [1].",
+          "claim_count": 1,
+          "grounded": false,
+          "rejections": [
+            "coverage_incomplete"
+          ]
+        },
+        "revised": {
+          "answer": "Tavi reviews access requests [1].",
+          "claim_count": 1,
+          "grounded": false,
+          "rejections": [
+            "coverage_incomplete"
+          ]
+        }
+      }
+    },
+    {
+      "id": "g04",
+      "focus": "compound_partial",
+      "modes": {
+        "baseline": {
+          "answer": "The cabinet count is 16 drawers [1]. \n\nThe price of the cabinet is not documented [1].",
+          "claim_count": 2,
+          "grounded": true,
+          "rejections": []
+        },
+        "revised": {
+          "answer": "The cabinet count is 16 drawers [1]. The cabinet price is not documented [1].",
+          "claim_count": 2,
+          "grounded": false,
+          "rejections": [
+            "semantic_unsupported"
+          ]
+        }
+      }
+    },
+    {
+      "id": "g05",
+      "focus": "comparison_citations",
+      "modes": {
+        "baseline": {
+          "answer": "According to the evidence, Aurora retention is 30 days [1], while Borealis retention is 90 days [1].",
+          "claim_count": 1,
+          "grounded": true,
+          "rejections": []
+        },
+        "revised": {
+          "answer": "Aurora retention is 30 days [1], while Borealis retention is 90 days [1].",
+          "claim_count": 1,
+          "grounded": true,
+          "rejections": []
+        }
+      }
+    },
+    {
+      "id": "g06",
+      "focus": "missing_information",
+      "modes": {
+        "baseline": {
+          "answer": "I could not find enough information in the indexed documents to answer that question.",
+          "claim_count": 1,
+          "grounded": false,
+          "rejections": [
+            "precheck_provenance"
+          ]
+        },
+        "revised": {
+          "answer": "I could not find enough information in the indexed documents to answer that question.",
+          "claim_count": 1,
+          "grounded": false,
+          "rejections": [
+            "precheck_provenance"
+          ]
+        }
+      }
+    }
+  ]
+}

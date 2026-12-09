@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import sqlite3
+
 import fitz
 import pytest
 
 from app.rag.prompts import NO_EVIDENCE_ANSWER
 
 
-def _upload(client, filename: str, data: bytes, content_type: str = "text/plain"):
+def _upload(client, filename: str, data: bytes, content_type: str = "text/plain", headers=None):
     return client.post(
         "/documents/ingest",
         files={"file": (filename, data, content_type)},
+        headers=headers,
     )
 
 
@@ -95,7 +98,8 @@ def test_query_returns_answer_and_traceable_sources(client):
     )
     assert response.status_code == 200
     payload = response.json()
-    assert payload["grounded"] is True
+    assert payload["grounded"] is False
+    assert payload["evidence_retrieved"] is True
     assert payload["sources"]
     source = payload["sources"][0]
     assert source["document_id"] == created["document_id"]
@@ -105,6 +109,37 @@ def test_query_returns_answer_and_traceable_sources(client):
     assert source["citation_id"] == 1
     assert "text_preview" in source
     assert source["score"] >= 0
+    assert payload["evidence_trace"]
+    assert payload["evidence_trace"][0]["chunk_id"] == source["chunk_id"]
+    assert "retrieval" in payload["timings_ms"]
+    assert "selection" in payload["timings_ms"]
+    assert "generation" in payload["timings_ms"]
+
+
+def test_ingestion_and_query_audits_use_request_correlation_id(client, container):
+    request_id = "phase-1-correlation-test"
+    _upload(
+        client,
+        "france.txt",
+        b"Paris is the capital of France.",
+        headers={"X-Request-ID": request_id},
+    )
+    response = client.post(
+        "/documents/query",
+        json={"question": "What is the capital of France?"},
+        headers={"X-Request-ID": request_id},
+    )
+    assert response.status_code == 200
+    with sqlite3.connect(container.audit.path) as connection:
+        rows = connection.execute(
+            "SELECT event_name, correlation_id FROM audit_events WHERE event_name IN "
+            "('document.ingested', 'document.ingest_timing', "
+            "'document.question_answered', 'document.query_timing')"
+        ).fetchall()
+    assert rows
+    assert all(correlation_id == request_id for _, correlation_id in rows)
+    assert any(event_name == "document.ingest_timing" for event_name, _ in rows)
+    assert any(event_name == "document.query_timing" for event_name, _ in rows)
 
 
 def test_query_before_upload_returns_no_evidence(client):
@@ -181,6 +216,15 @@ def test_health_ready_degraded_when_dependency_unavailable(client, container):
     assert payload["status"] == "degraded"
     checks = {check["name"]: check["status"] for check in payload["checks"]}
     assert checks["vector_store"] == "unavailable"
+
+
+def test_health_ready_degraded_when_active_collection_is_unavailable(client, container):
+    _upload(client, "france.txt", b"Paris is the capital of France.")
+    container.vector_store.collections.pop(container.settings.qdrant_collection)
+    ready = client.get("/health/ready")
+    assert ready.status_code == 503
+    vector = next(check for check in ready.json()["checks"] if check["name"] == "vector_store")
+    assert vector["detail"] == "active collection is missing"
 
 
 def test_system_endpoints(client):

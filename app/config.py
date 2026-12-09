@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
     vector_store_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
     generation_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
+    enable_code_execution: bool = False
 
     # Models
     reasoning_model: str = "llama3.1:8b"
@@ -66,11 +67,27 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=16, ge=1, le=256)
     retrieval_top_k: int = Field(default=4, ge=1, le=50)
     retrieval_score_threshold: float = Field(default=0.25, ge=0.0, le=1.0)
+    retrieval_mode: str | None = None
+    retrieval_candidate_limit: int = Field(default=20, ge=1, le=200)
+    rrf_rank_constant: int = Field(default=60, ge=1, le=1000)
+    answer_model_context_tokens: int = Field(default=4096, ge=256, le=131072)
+    context_system_reserve_tokens: int = Field(default=512, ge=0, le=32768)
+    context_question_reserve_tokens: int = Field(default=256, ge=0, le=32768)
+    context_generation_reserve_tokens: int = Field(default=512, ge=1, le=32768)
+    context_evidence_overhead_tokens: int = Field(default=24, ge=0, le=1024)
+    context_budget_enabled: bool = True
+    relevance_aware_diversification: bool = True
+    atomic_claim_guidance: bool = True
     allowed_file_types: str = "pdf,txt,docx"
     max_upload_mb: int = Field(default=10, gt=0, le=200)
     max_page_count: int = Field(default=100, gt=0)
     max_extracted_chars: int = Field(default=5_000_000, gt=0)
     max_chunks_per_document: int = Field(default=2000, gt=0)
+    structured_processing_enabled: bool = False
+    structured_chunk_version: str = "v2-structured"
+    structured_parent_token_budget: int = Field(default=384, ge=32, le=4096)
+    structured_child_token_budget: int = Field(default=192, ge=16, le=2048)
+    structured_child_token_overlap: int = Field(default=32, ge=0, le=1024)
 
     # OCR fallback for image-only PDF pages
     ocr_enabled: bool = True
@@ -116,6 +133,12 @@ class Settings(BaseSettings):
     def validate_rag_settings(self) -> "Settings":
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("CHUNK_OVERLAP must be smaller than CHUNK_SIZE")
+        if self.structured_child_token_overlap >= self.structured_child_token_budget:
+            raise ValueError("STRUCTURED_CHILD_TOKEN_OVERLAP must be smaller than STRUCTURED_CHILD_TOKEN_BUDGET")
+        if self.retrieval_mode is not None and self.retrieval_mode not in {"dense", "sparse", "hybrid"}:
+            raise ValueError("RETRIEVAL_MODE must be dense, sparse, or hybrid")
+        if self.context_system_reserve_tokens + self.context_question_reserve_tokens + self.context_generation_reserve_tokens >= self.answer_model_context_tokens:
+            raise ValueError("context reserves must leave room for evidence")
         if not self.database_url.startswith("sqlite:///"):
             raise ValueError("SIRUS V1 supports a local SQLite database only")
         return self._validate_offline_endpoints()
@@ -148,6 +171,12 @@ class Settings(BaseSettings):
     def answer_model(self) -> str:
         """Model used for grounded RAG answers."""
         return self.llm_model or self.reasoning_model
+
+    @property
+    def effective_retrieval_mode(self) -> str:
+        if self.retrieval_mode is not None:
+            return self.retrieval_mode
+        return "hybrid" if self.structured_processing_enabled else "dense"
 
     @property
     def database_path(self) -> str:

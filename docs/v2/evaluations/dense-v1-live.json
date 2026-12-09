@@ -1,0 +1,684 @@
+{
+  "benchmark": "dense-v1",
+  "configuration": {
+    "collection": "evaluation_dense_v1",
+    "retrieval": "dense_cosine_qdrant",
+    "top_k": 4
+  },
+  "corpus_version": "v1",
+  "git_revision": "e1e083aef7465f2dd280b821ba2061d30187f6b4",
+  "hardware": {
+    "architecture": "AMD64",
+    "cpu": {
+      "architecture": "AMD64",
+      "cores": 16,
+      "model_name": null
+    },
+    "gpu_detection": "NVIDIA GPU capability detected",
+    "gpus": [
+      {
+        "memory_total_mb": 4096,
+        "memory_used_mb": 3825,
+        "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "vendor": "NVIDIA"
+      }
+    ],
+    "operating_system": "Windows",
+    "ram_total_mb": 8192
+  },
+  "metrics": {
+    "abstention_accuracy": 0.9,
+    "citation_validity": 1.0,
+    "latency_ms": {
+      "p50": 1705.764,
+      "p95": 2998.45
+    },
+    "mrr": 0.7625,
+    "ndcg_at_4": 0.893522,
+    "precision_at_4": 0.25,
+    "recall_at_4": 0.975
+  },
+  "models": {
+    "answer_model": "llama3.2:3b",
+    "embedding_model": "nomic-embed-text"
+  },
+  "query_count": 40,
+  "raw_queries": [
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        2
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 3161.386,
+      "query_id": "q01",
+      "retrieved_document_ids": [
+        "support-playbook",
+        "company-profile",
+        "support-playbook",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1281.721,
+      "query_id": "q02",
+      "retrieved_document_ids": [
+        "support-playbook",
+        "company-profile",
+        "support-playbook",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        2
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1242.703,
+      "query_id": "q03",
+      "retrieved_document_ids": [
+        "company-profile",
+        "company-profile",
+        "decision-log-2026-11-20",
+        "support-playbook"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [],
+      "evidence_retrieved": true,
+      "latency_ms": 1599.067,
+      "query_id": "q04",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "decision-log-2026-11-20",
+        "q3-operations",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1742.763,
+      "query_id": "q05",
+      "retrieved_document_ids": [
+        "company-profile",
+        "decision-log-2026-11-20",
+        "q3-operations",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2025.795,
+      "query_id": "q06",
+      "retrieved_document_ids": [
+        "q3-operations",
+        "company-profile",
+        "support-playbook",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1705.764,
+      "query_id": "q07",
+      "retrieved_document_ids": [
+        "q3-operations",
+        "company-profile",
+        "q3-operations",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        1,
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2586.534,
+      "query_id": "q08",
+      "retrieved_document_ids": [
+        "q3-operations",
+        "q3-operations",
+        "q3-operations",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "exact_identifier",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2370.541,
+      "query_id": "q09",
+      "retrieved_document_ids": [
+        "q3-operations",
+        "q3-operations",
+        "decision-log-2026-11-20",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [],
+      "evidence_retrieved": true,
+      "latency_ms": 1201.506,
+      "query_id": "q10",
+      "retrieved_document_ids": [
+        "q3-operations",
+        "q3-operations",
+        "q3-operations",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1948.083,
+      "query_id": "q11",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "q3-operations",
+        "incident-2026-11-12",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1526.593,
+      "query_id": "q12",
+      "retrieved_document_ids": [
+        "q3-operations",
+        "q3-operations",
+        "q3-operations",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1298.26,
+      "query_id": "q13",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "incident-2026-11-12",
+        "incident-2026-11-12",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "exact_identifier",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1569.636,
+      "query_id": "q14",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "q3-operations",
+        "q3-operations",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1407.19,
+      "query_id": "q15",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "q3-operations",
+        "incident-2026-11-12",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        1,
+        2
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2037.99,
+      "query_id": "q16",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "incident-2026-11-12",
+        "support-playbook",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1990.828,
+      "query_id": "q17",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "incident-2026-11-12",
+        "support-playbook",
+        "support-playbook"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "exact_identifier",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2425.893,
+      "query_id": "q18",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "incident-2026-11-12",
+        "support-playbook",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1683.013,
+      "query_id": "q19",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "decision-log-2026-11-20",
+        "incident-2026-11-12",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1938.747,
+      "query_id": "q20",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "synthetic-catalog",
+        "decision-log-2026-11-20",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2242.714,
+      "query_id": "q21",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "decision-log-2026-11-20",
+        "incident-2026-11-12",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        2
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1705.151,
+      "query_id": "q22",
+      "retrieved_document_ids": [
+        "company-profile",
+        "decision-log-2026-11-20",
+        "q3-operations",
+        "synthetic-policy-b"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        3
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1610.761,
+      "query_id": "q23",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "support-playbook",
+        "decision-log-2026-11-20",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1554.578,
+      "query_id": "q24",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "decision-log-2026-11-20",
+        "q3-operations",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2026.084,
+      "query_id": "q25",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "decision-log-2026-11-20",
+        "q3-operations",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        2
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1505.014,
+      "query_id": "q26",
+      "retrieved_document_ids": [
+        "company-profile",
+        "support-playbook",
+        "synthetic-catalog",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        3
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2038.368,
+      "query_id": "q27",
+      "retrieved_document_ids": [
+        "company-profile",
+        "support-playbook",
+        "support-playbook",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1949.833,
+      "query_id": "q28",
+      "retrieved_document_ids": [
+        "support-playbook",
+        "q3-operations",
+        "support-playbook",
+        "company-profile"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "semantic",
+      "citation_ids": [
+        3,
+        3
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2678.925,
+      "query_id": "q29",
+      "retrieved_document_ids": [
+        "company-profile",
+        "company-profile",
+        "support-playbook",
+        "company-profile"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "multi_document",
+      "citation_ids": [
+        3,
+        3
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2423.004,
+      "query_id": "q30",
+      "retrieved_document_ids": [
+        "support-playbook",
+        "incident-2026-11-12",
+        "decision-log-2026-11-20",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "multi_document",
+      "citation_ids": [
+        1,
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2998.45,
+      "query_id": "q31",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "decision-log-2026-11-20",
+        "q3-operations",
+        "q3-operations"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "multi_document",
+      "citation_ids": [
+        3,
+        3
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 4220.876,
+      "query_id": "q32",
+      "retrieved_document_ids": [
+        "incident-2026-11-12",
+        "incident-2026-11-12",
+        "support-playbook",
+        "support-playbook"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "exact_identifier",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1707.362,
+      "query_id": "q33",
+      "retrieved_document_ids": [
+        "synthetic-catalog",
+        "decision-log-2026-11-20",
+        "synthetic-policy-a",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "numerical",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1515.199,
+      "query_id": "q34",
+      "retrieved_document_ids": [
+        "synthetic-catalog",
+        "synthetic-policy-a",
+        "decision-log-2026-11-20",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "conflicting_evidence",
+      "citation_ids": [
+        1
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 1646.475,
+      "query_id": "q35",
+      "retrieved_document_ids": [
+        "synthetic-policy-a",
+        "synthetic-policy-b",
+        "decision-log-2026-11-20",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": true,
+      "category": "conflicting_evidence",
+      "citation_ids": [
+        1,
+        2
+      ],
+      "evidence_retrieved": true,
+      "latency_ms": 2481.681,
+      "query_id": "q36",
+      "retrieved_document_ids": [
+        "synthetic-policy-a",
+        "synthetic-policy-b",
+        "decision-log-2026-11-20",
+        "synthetic-catalog"
+      ]
+    },
+    {
+      "answerable": false,
+      "category": "unanswerable",
+      "citation_ids": [],
+      "evidence_retrieved": true,
+      "latency_ms": 1621.635,
+      "query_id": "q37",
+      "retrieved_document_ids": [
+        "company-profile",
+        "company-profile",
+        "decision-log-2026-11-20",
+        "incident-2026-11-12"
+      ]
+    },
+    {
+      "answerable": false,
+      "category": "unanswerable",
+      "citation_ids": [],
+      "evidence_retrieved": true,
+      "latency_ms": 1459.373,
+      "query_id": "q38",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "company-profile",
+        "synthetic-catalog",
+        "decision-log-2026-11-20"
+      ]
+    },
+    {
+      "answerable": false,
+      "category": "unanswerable",
+      "citation_ids": [],
+      "evidence_retrieved": true,
+      "latency_ms": 1474.722,
+      "query_id": "q39",
+      "retrieved_document_ids": [
+        "decision-log-2026-11-20",
+        "support-playbook",
+        "decision-log-2026-11-20",
+        "company-profile"
+      ]
+    },
+    {
+      "answerable": false,
+      "category": "unanswerable",
+      "citation_ids": [],
+      "evidence_retrieved": true,
+      "latency_ms": 1411.055,
+      "query_id": "q40",
+      "retrieved_document_ids": [
+        "synthetic-catalog",
+        "decision-log-2026-11-20",
+        "synthetic-policy-b",
+        "decision-log-2026-11-20"
+      ]
+    }
+  ],
+  "status": "completed"
+}

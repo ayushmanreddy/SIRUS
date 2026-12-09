@@ -52,6 +52,10 @@ async def system_status(request: Request) -> dict[str, object]:
             "embedding_model": settings.embedding_model,
         },
         "collection": settings.qdrant_collection,
+        "evaluation_features": {
+            "relevance_aware_diversification": settings.relevance_aware_diversification,
+            "atomic_claim_guidance": settings.atomic_claim_guidance,
+        },
         "service_hosts": {
             "llm": endpoint_host(settings.llm_service_url),
             "embeddings": endpoint_host(settings.embedding_service_url),

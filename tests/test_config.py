@@ -43,3 +43,11 @@ def test_retrieval_settings_and_models_are_configurable():
     assert settings.retrieval_top_k == 7
     assert settings.qdrant_collection == "private_docs"
 
+
+def test_phase8_baseline_switches_recover_pre_optimization_v2_behavior():
+    baseline = Settings(structured_processing_enabled=True, retrieval_mode="hybrid", relevance_aware_diversification=False, atomic_claim_guidance=False)
+    optimized = Settings(structured_processing_enabled=True, retrieval_mode="hybrid")
+    assert not baseline.relevance_aware_diversification
+    assert not baseline.atomic_claim_guidance
+    assert optimized.relevance_aware_diversification
+    assert optimized.atomic_claim_guidance

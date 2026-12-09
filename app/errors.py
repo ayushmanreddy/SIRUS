@@ -91,3 +91,8 @@ class LLMUnavailableError(DependencyUnavailableError):
 
 class OCRUnavailableError(DependencyUnavailableError):
     default_detail = "OCR is required for this document but is unavailable."
+
+
+class CodeExecutionDisabledError(SirusError):
+    status_code = 403
+    default_detail = "Code execution is disabled in this deployment."
