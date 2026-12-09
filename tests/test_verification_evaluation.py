@@ -2,10 +2,10 @@ from scripts.evaluate_verification import summarize
 from scripts.diagnose_verification import diagnose
 
 
-def row(labels, predictions, grounded=False, gold_groundable=False):
+def row(labels, predictions, grounded=False, gold_grounding_eligible=False):
     return {"atomic_claims": [{"label": label, "predicted_supported": predicted}
                              for label, predicted in zip(labels, predictions)],
-            "grounded": grounded, "gold_groundable": gold_groundable,
+            "grounded": grounded, "gold_grounding_eligible": gold_grounding_eligible,
             "answer_abstained": False, "answer_correct": False,
             "timeout": False, "latency_ms": 100}
 
@@ -29,6 +29,11 @@ def test_disabled_precision_is_undefined_not_perfect():
     assert result["claim_recall"] == 0
     assert result["false_grounding_rate"] == 0
     assert result["false_grounding_among_grounded"] is None
+
+
+def test_grounding_eligibility_requires_valid_provenance_beyond_semantic_support():
+    result = summarize([row(["supported"], [True], grounded=True)])
+    assert result["false_grounding_rate"] == 1.0
 
 
 def test_diagnosis_separates_negative_coverage_from_schema_and_quote_errors():

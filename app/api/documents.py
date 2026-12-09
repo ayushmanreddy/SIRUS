@@ -94,6 +94,8 @@ class DocumentQueryResponse(BaseModel):
     context_tokens_estimated: int
     context_token_count_exact: bool
     claims: list["ClaimReference"]
+    evidence_trace: list[dict]
+    timings_ms: dict[str, float]
 
 
 class ClaimReference(BaseModel):
@@ -103,6 +105,7 @@ class ClaimReference(BaseModel):
     provenance_valid: bool
     semantic_verified: bool
     supporting_spans: list[dict] = Field(default_factory=list)
+    verification_rejection: str | None = None
 
 
 class AnalyzeResponse(BaseModel):
@@ -223,6 +226,8 @@ async def query_documents(
         context_tokens_estimated=result.context_tokens_estimated,
         context_token_count_exact=result.context_token_count_exact,
         claims=[ClaimReference(**claim.__dict__) for claim in result.claims],
+        evidence_trace=result.evidence_trace,
+        timings_ms=result.timings_ms,
     )
 
 

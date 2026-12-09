@@ -52,6 +52,10 @@ async def test_query_answers_from_seeded_document(container):
     assert result.sources[0].document_id == document_id
     assert result.sources[0].document_name == "france.txt"
     assert result.sources[0].citation_id == 1
+    assert result.evidence_trace[0]["reason"] == "selected"
+    assert result.timings_ms["retrieval"] >= 0
+    assert result.timings_ms["selection"] >= 0
+    assert result.timings_ms["generation"] >= 0
     assert "system" in container.llm_client.calls[0]
 
 

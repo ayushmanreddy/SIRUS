@@ -28,6 +28,8 @@ def test_selection_rejects_oversized_or_zero_budget_evidence():
     result = select_evidence("question", [_chunk(1, "x" * 400)], model_context_tokens=100, system_reserve_tokens=40, question_reserve_tokens=30, generation_reserve_tokens=30, evidence_overhead_tokens=1)
     assert result.available_tokens == 0
     assert result.chunks == []
+    assert result.decisions[0]["reason"] == "rejected_budget"
+    assert "content" not in result.decisions[0]
 
 
 def test_structured_processing_defaults_to_hybrid_while_v1_stays_dense():
@@ -42,3 +44,29 @@ def test_selection_handles_empty_and_conflicting_evidence_without_deduping_docum
     assert empty.chunks == []
     assert [chunk.citation_id for chunk in conflicting.chunks] == [1, 2]
     assert "[1]" in format_evidence_block(conflicting.chunks[0])
+
+
+def test_selection_accounts_for_cross_document_relationship_framing():
+    result = select_evidence("question", [_chunk(1, "retention is 30 days", document_id="a"), _chunk(2, "retention is 90 days", document_id="b")], model_context_tokens=300, system_reserve_tokens=10, question_reserve_tokens=10, generation_reserve_tokens=10, evidence_overhead_tokens=1, organize=True)
+    assert result.used_tokens <= result.available_tokens
+
+
+def test_v2_selection_prefers_a_second_document_before_more_same_document_evidence():
+    chunks = [_chunk(1, "first document", score=0.9, document_id="a"), _chunk(2, "second same document", score=0.8, document_id="a"), _chunk(3, "second document", score=0.7, document_id="b")]
+    result = select_evidence("compare", chunks, model_context_tokens=300, system_reserve_tokens=10, question_reserve_tokens=10, generation_reserve_tokens=10, evidence_overhead_tokens=1, organize=True, diversify_documents=True)
+    assert [chunk.citation_id for chunk in result.chunks][:2] == [1, 3]
+
+
+def test_relevance_aware_diversification_does_not_force_a_distractor_document():
+    chunks = [_chunk(1, "retention policy details", score=0.9, document_id="a"), _chunk(2, "retention exception details", score=0.8, document_id="a"), _chunk(3, "unrelated sales forecast", score=0.7, document_id="b")]
+    current = select_evidence("retention policy", chunks, model_context_tokens=80, system_reserve_tokens=10, question_reserve_tokens=10, generation_reserve_tokens=10, evidence_overhead_tokens=1, diversify_documents=True)
+    aware = select_evidence("retention policy", chunks, model_context_tokens=80, system_reserve_tokens=10, question_reserve_tokens=10, generation_reserve_tokens=10, evidence_overhead_tokens=1, diversify_documents=True, relevance_aware_diversification=True)
+    assert [chunk.citation_id for chunk in current.chunks] == [1, 3]
+    assert [chunk.citation_id for chunk in aware.chunks] == [1, 2]
+    assert any(item["reason"] == "rejected_irrelevant" for item in aware.decisions)
+
+
+def test_relevance_aware_diversification_keeps_relevant_conflicting_documents():
+    chunks = [_chunk(1, "retention is 30 days", score=0.9, document_id="a"), _chunk(2, "retention exception", score=0.8, document_id="a"), _chunk(3, "retention is 90 days", score=0.7, document_id="b")]
+    result = select_evidence("compare retention", chunks, model_context_tokens=80, system_reserve_tokens=10, question_reserve_tokens=10, generation_reserve_tokens=10, evidence_overhead_tokens=1, diversify_documents=True, relevance_aware_diversification=True)
+    assert [chunk.citation_id for chunk in result.chunks] == [1, 3]

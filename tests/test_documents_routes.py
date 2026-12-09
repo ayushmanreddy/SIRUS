@@ -109,6 +109,11 @@ def test_query_returns_answer_and_traceable_sources(client):
     assert source["citation_id"] == 1
     assert "text_preview" in source
     assert source["score"] >= 0
+    assert payload["evidence_trace"]
+    assert payload["evidence_trace"][0]["chunk_id"] == source["chunk_id"]
+    assert "retrieval" in payload["timings_ms"]
+    assert "selection" in payload["timings_ms"]
+    assert "generation" in payload["timings_ms"]
 
 
 def test_ingestion_and_query_audits_use_request_correlation_id(client, container):
@@ -211,6 +216,15 @@ def test_health_ready_degraded_when_dependency_unavailable(client, container):
     assert payload["status"] == "degraded"
     checks = {check["name"]: check["status"] for check in payload["checks"]}
     assert checks["vector_store"] == "unavailable"
+
+
+def test_health_ready_degraded_when_active_collection_is_unavailable(client, container):
+    _upload(client, "france.txt", b"Paris is the capital of France.")
+    container.vector_store.collections.pop(container.settings.qdrant_collection)
+    ready = client.get("/health/ready")
+    assert ready.status_code == 503
+    vector = next(check for check in ready.json()["checks"] if check["name"] == "vector_store")
+    assert vector["detail"] == "active collection is missing"
 
 
 def test_system_endpoints(client):

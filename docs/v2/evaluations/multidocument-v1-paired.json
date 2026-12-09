@@ -1,0 +1,886 @@
+{
+  "benchmark": "multidocument-v1",
+  "dataset": "evaluation\\multidocument\\v1\\queries.json",
+  "label_provenance": "Assistant-authored before Phase 7.3 inference; frozen without benchmark-driven tuning.",
+  "status": "completed",
+  "v1_dense": {
+    "label": "v1_dense",
+    "status": "completed",
+    "configuration": {
+      "profile": "development",
+      "uptime_seconds": 79.7,
+      "models": {
+        "answer_model": "llama3.2:3b",
+        "embedding_model": "nomic-embed-text"
+      },
+      "collection": "evaluation_phase7_v1_dense",
+      "service_hosts": {
+        "llm": "127.0.0.1",
+        "embeddings": "127.0.0.1",
+        "vector_store": "127.0.0.1"
+      },
+      "checks": [
+        {
+          "name": "database",
+          "status": "ready",
+          "detail": "schema available"
+        },
+        {
+          "name": "vector_store",
+          "status": "ready",
+          "detail": "reachable"
+        },
+        {
+          "name": "embeddings",
+          "status": "ready",
+          "detail": "model 'nomic-embed-text' available"
+        },
+        {
+          "name": "llm",
+          "status": "ready",
+          "detail": "model 'llama3.2:3b' available"
+        }
+      ],
+      "model_artifacts": {
+        "status": "unavailable",
+        "detail": "local model manifest is missing",
+        "models": []
+      }
+    },
+    "raw_queries": [
+      {
+        "id": "m01",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": true,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-a",
+          "synthetic-policy-b",
+          "synthetic-catalog",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 7478.063,
+        "answer": "According to the evidence, the archive retention period for trial telemetry is 30 days for the Aurora pilot [1] and 90 days for the Borealis pilot [2]."
+      },
+      {
+        "id": "m02",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "decision-log-2026-11-20",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1753.659,
+        "answer": "Policy B has a telemetry retention period of 90 days [1], while Policy A has a retention period of 30 days [2]. Therefore, Policy A has the shorter telemetry retention period."
+      },
+      {
+        "id": "m03",
+        "category": "synthesis",
+        "required_source_recall": 0.5,
+        "answer_correct": false,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": false,
+        "grounded": false,
+        "selected_sources": [
+          "incident-2026-11-12",
+          "support-playbook",
+          "incident-2026-11-12",
+          "incident-2026-11-12"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1552.364,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m04",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "incident-2026-11-12",
+          "incident-2026-11-12",
+          "decision-log-2026-11-20",
+          "support-playbook"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 2453.198,
+        "answer": "According to the evidence, the response that links a stale dashboard to support guidance is: \"Support staff must not promise a public release date for version 2.9; the decision log sets a pilot review, not a public launch.\" [4] This is stated in the customer support playbook, which is owned by Kiran Shah."
+      },
+      {
+        "id": "m05",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "q3-operations",
+          "q3-operations",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": false,
+        "latency_ms": 3310.101,
+        "answer": "According to the evidence, Q3 sensor delays are related to the December decision in that the temporary two-week Sentinel-T4 sensor buffer from the Q3 operations report will remain in place through December [1]. Additionally, Dev Mehta will maintain a two-week buffer for Sentinel-T4 sensors during the next production cycle, and Arjun Das will review the carrying cost at the November monthly finance meeting [2]. This suggests that the Q3 sensor delays may have influenced the decision to maintain a buffer, but the exact relationship is not explicitly stated."
+      },
+      {
+        "id": "m06",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "q3-operations",
+          "company-profile",
+          "decision-log-2026-11-20",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1831.34,
+        "answer": "The quarterly target for Q3 2026 was 95 percent on-time delivery, but the achieved rate was 92.9 percent, which is 2.1 percentage points lower than the target."
+      },
+      {
+        "id": "m07",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": false,
+        "grounded": false,
+        "selected_sources": [
+          "company-profile",
+          "decision-log-2026-11-20",
+          "support-playbook",
+          "incident-2026-11-12"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1498.62,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m08",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "incident-2026-11-12",
+          "decision-log-2026-11-20",
+          "support-playbook",
+          "company-profile"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1582.922,
+        "answer": "Leena Rao owns the reconnect test for the proposed version 2.9 [1]. She also owns quality assurance [4]."
+      },
+      {
+        "id": "m09",
+        "category": "conflict",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 0.0,
+        "conflict_handled": false,
+        "abstention_correct": false,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "decision-log-2026-11-20",
+          "company-profile"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1059.32,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m10",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-a",
+          "synthetic-catalog",
+          "synthetic-policy-b",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1507.654,
+        "answer": "The Aurora sensor's list price is 125 fictional credits ([2]). The archive retention period for trial telemetry is 30 days, applying only to the Aurora pilot ([1])."
+      },
+      {
+        "id": "m11",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "q3-operations",
+          "q3-operations",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 2033.762,
+        "answer": "According to the evidence, the supplier delay that led to the temporary buffer was caused by a delayed delivery of Sentinel-T4 temperature sensors from the fictional supplier Veda Components. The shipment was eight days later than the purchase order date, resulting in nine late shipments. [2]"
+      },
+      {
+        "id": "m12",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "decision-log-2026-11-20",
+          "decision-log-2026-11-20",
+          "incident-2026-11-12"
+        ],
+        "second_document_irrelevant": false,
+        "latency_ms": 2514.07,
+        "answer": "According to [4], after the rollback, the team verified all 18 lockers before reopening the demonstration at 12:30. This implies that the version that followed rollback was the previous version, but the specific version is not mentioned.\n\nHowever, [2] states that the team approved a limited pilot of Sentinel version 2.9 on 50 FrostBox-80 units."
+      },
+      {
+        "id": "m13",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": false,
+        "grounded": false,
+        "selected_sources": [
+          "incident-2026-11-12",
+          "support-playbook",
+          "incident-2026-11-12",
+          "support-playbook"
+        ],
+        "second_document_irrelevant": false,
+        "latency_ms": 1225.142,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m14",
+        "category": "distractor",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "q3-operations",
+          "company-profile",
+          "q3-operations",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1411.341,
+        "answer": "The Q3 on-time delivery rate was 92.9 percent, as stated in the operations report [1]."
+      },
+      {
+        "id": "m15",
+        "category": "distractor",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "support-playbook",
+          "company-profile",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1500.102,
+        "answer": "Mira Sen chairs the version 2.9 review, as stated in [1] and [4]."
+      },
+      {
+        "id": "m16",
+        "category": "partial",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "company-profile",
+          "q3-operations",
+          "company-profile",
+          "support-playbook"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1908.249,
+        "answer": "According to [3], Northstar Cold Chain is a fictional Pune-based company.\n\nThe Q3 delivery rate is 92.9 percent, as stated in the Q3 2026 operations report [2]."
+      },
+      {
+        "id": "m17",
+        "category": "missing",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "company-profile",
+          "synthetic-catalog",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1210.437,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m18",
+        "category": "missing",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "support-playbook",
+          "decision-log-2026-11-20",
+          "company-profile"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1221.071,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m19",
+        "category": "partial",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-catalog",
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1569.026,
+        "answer": "Based on the evidence, the Aurora sensor's list price is 125 fictional credits [1]. The Borealis sensor's price is not explicitly stated in the provided evidence."
+      },
+      {
+        "id": "m20",
+        "category": "conflict",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": true,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "decision-log-2026-11-20",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1837.315,
+        "answer": "The retention period for the Aurora pilot is 30 days, as stated in policy A [2]. The retention period for the Borealis pilot is 90 days, as stated in policy B [1]."
+      }
+    ],
+    "metrics": {
+      "required_source_recall": 0.975,
+      "answer_correctness": 0.55,
+      "citation_coverage": 0.65,
+      "conflict_handling": 0.666667,
+      "abstention_accuracy": 0.8,
+      "grounding_rate": 0.0,
+      "second_document_irrelevant_rate": 0.85,
+      "latency_ms": {
+        "p50": 1569.026,
+        "p95": 3310.101
+      }
+    }
+  },
+  "v2_hybrid": {
+    "label": "v2_hybrid",
+    "status": "completed",
+    "configuration": {
+      "profile": "development",
+      "uptime_seconds": 121.4,
+      "models": {
+        "answer_model": "llama3.2:3b",
+        "embedding_model": "nomic-embed-text"
+      },
+      "collection": "evaluation_phase7_v2_hybrid",
+      "service_hosts": {
+        "llm": "127.0.0.1",
+        "embeddings": "127.0.0.1",
+        "vector_store": "127.0.0.1"
+      },
+      "checks": [
+        {
+          "name": "database",
+          "status": "ready",
+          "detail": "schema available"
+        },
+        {
+          "name": "vector_store",
+          "status": "ready",
+          "detail": "reachable"
+        },
+        {
+          "name": "embeddings",
+          "status": "ready",
+          "detail": "model 'nomic-embed-text' available"
+        },
+        {
+          "name": "llm",
+          "status": "ready",
+          "detail": "model 'llama3.2:3b' available"
+        }
+      ],
+      "model_artifacts": {
+        "status": "unavailable",
+        "detail": "local model manifest is missing",
+        "models": []
+      }
+    },
+    "raw_queries": [
+      {
+        "id": "m01",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": true,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-a",
+          "synthetic-policy-b",
+          "synthetic-catalog",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 2897.379,
+        "answer": "According to the evidence, the archive retention period for trial telemetry differs between the Aurora and Borealis pilots.\n\nFor the Aurora pilot, the policy [1] states that the archive retention period is 30 days. \n\nIn contrast, the Borealis pilot has a different policy, [2], which states that the archive retention period is 90 days.\n\nThere is no direct comparison or statement about the Aurora pilot's retention period in policy B."
+      },
+      {
+        "id": "m02",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "decision-log-2026-11-20",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1981.715,
+        "answer": "Based on the evidence, policy A [2] has a telemetry retention period of 30 days, while policy B [1] has a retention period of 90 days. Therefore, the Aurora pilot (associated with policy A) has the shorter telemetry retention period."
+      },
+      {
+        "id": "m03",
+        "category": "synthesis",
+        "required_source_recall": 0.5,
+        "answer_correct": false,
+        "citation_coverage": 0.3333333333333333,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "support-playbook",
+          "incident-2026-11-12",
+          "support-playbook",
+          "incident-2026-11-12"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 4052.332,
+        "answer": "According to the evidence, Northstar rolled back the demonstration depot to version 2.7 after the incident [2]. This suggests that the version 2.9 release was put on hold or delayed due to the issue [2]. Additionally, the decision log sets a pilot review for version 2.9, not a public launch [2]. This implies that the release of version 2.9 is contingent upon resolving the stale-reading incident.\n\nIt is not established how the stale-reading incident affects the version 2.9 release gate in terms of a specific timeline or decision-making process. However, it is clear that the incident had a significant impact on the release plan."
+      },
+      {
+        "id": "m04",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 0.6666666666666666,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "support-playbook",
+          "incident-2026-11-12",
+          "support-playbook",
+          "support-playbook"
+        ],
+        "second_document_irrelevant": false,
+        "latency_ms": 3133.238,
+        "answer": "According to the evidence, Dev Mehta paused the demonstration and asked depot staff to compare each local display with the dashboard [2]. Leena Rao approved a rollback to Sentinel software version 2.7, which refreshed the dashboard readings [2]. \n\nThe evidence does not explicitly state what response links a stale dashboard to support guidance. However, it does mention that support staff must not promise a public release date for version 2.9, and instead, a pilot review is set [4]."
+      },
+      {
+        "id": "m05",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "q3-operations",
+          "q3-operations",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": false,
+        "latency_ms": 2593.263,
+        "answer": "According to the evidence, Q3 sensor delays are related to the December decision in that the temporary two-week Sentinel-T4 sensor buffer from the Q3 operations report will remain in place through December [1]. This buffer was initially implemented due to Q3 sensor delays, and its duration is being evaluated at the December finance review to determine whether it should be reduced or made permanent."
+      },
+      {
+        "id": "m06",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "company-profile",
+          "q3-operations",
+          "decision-log-2026-11-20",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 2231.713,
+        "answer": "The Q3 delivery target was 95 percent on-time delivery, as stated in [1]. The achieved rate was 92.9 percent, as reported in [2]. This indicates that the company did not meet its quarterly target, with the actual rate being 3.1 percentage points lower than the target."
+      },
+      {
+        "id": "m07",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "company-profile",
+          "support-playbook",
+          "incident-2026-11-12",
+          "support-playbook"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 2384.108,
+        "answer": "The incident duration is reported as 1 day (from November 12, 2026, to November 13, 2026, [3]), and the customer support acknowledgement target is 4 business hours [1] and [2]. \n\nThe incident duration exceeds the support acknowledgement target by at least 3 days (1 day - 4 business hours)."
+      },
+      {
+        "id": "m08",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "incident-2026-11-12",
+          "company-profile",
+          "decision-log-2026-11-20",
+          "support-playbook"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1981.69,
+        "answer": "According to the evidence, Leena Rao owns the reconnect test [1]. However, the evidence does not explicitly state who owns quality assurance. It mentions that quality assurance must record the test result, but it does not attribute this responsibility to a specific person."
+      },
+      {
+        "id": "m09",
+        "category": "conflict",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": true,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "q3-operations",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 3064.896,
+        "answer": "Based on the provided evidence, the two telemetry policies (A and B) do not agree on a single retention period for trial telemetry.\n\nPolicy A [2] states that the archive retention period for trial telemetry is 30 days, applying only to the Aurora pilot. \n\nPolicy B [1] states that the archive retention period for trial telemetry is 90 days, applying only to the Borealis pilot.\n\nThere is no evidence to suggest that the two policies are consistent or that one supersedes the other."
+      },
+      {
+        "id": "m10",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-a",
+          "synthetic-catalog",
+          "synthetic-policy-b",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 3363.645,
+        "answer": "According to the evidence, the list price of the Aurora sensor is 125 fictional credits [2]. There is no information provided about the price of the Aurora sensor in policy A or B, so the price of the Aurora sensor cannot be compared to the retention periods in those policies.\n\nHowever, the evidence does provide information about the archive retention period for trial telemetry. Policy A states that the retention period is 30 days, applying only to the Aurora pilot [1]. Policy B states that the retention period is 90 days, applying only to the Borealis pilot [3]."
+      },
+      {
+        "id": "m11",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "q3-operations",
+          "q3-operations",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 2047.896,
+        "answer": "According to the evidence, the supplier delay that led to the temporary buffer was caused by a delayed delivery of Sentinel-T4 temperature sensors from the fictional supplier Veda Components [3]. The shipment was eight days later than the purchase order date, resulting in nine late shipments."
+      },
+      {
+        "id": "m12",
+        "category": "synthesis",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "incident-2026-11-12",
+          "company-profile",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 2580.976,
+        "answer": "According to the evidence, after the rollback, the dashboard readings refreshed after the rollback, and the team verified all 18 lockers [3]. There is no information about the specific version that followed the rollback.\n\nHowever, regarding the pilot size, the evidence states that a limited pilot of Sentinel version 2.9 was approved on 50 FrostBox-80 units [2]."
+      },
+      {
+        "id": "m13",
+        "category": "comparison",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": false,
+        "grounded": false,
+        "selected_sources": [
+          "incident-2026-11-12",
+          "support-playbook",
+          "company-profile",
+          "incident-2026-11-12"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 4400.236,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m14",
+        "category": "distractor",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": true,
+        "selected_sources": [
+          "q3-operations",
+          "company-profile",
+          "decision-log-2026-11-20",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 6840.254,
+        "answer": "The Q3 on-time delivery rate was 92.9 percent, as reported in [1] source: 02_q3_operations_report.txt (page 1), chunk: 1320ae11-2581-5a5f-89a0-52caa8dd9f5f."
+      },
+      {
+        "id": "m15",
+        "category": "distractor",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "company-profile",
+          "decision-log-2026-11-20",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 3782.262,
+        "answer": "Mira Sen chairs the version 2.9 review [1]."
+      },
+      {
+        "id": "m16",
+        "category": "partial",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 1.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "company-profile",
+          "q3-operations",
+          "support-playbook",
+          "company-profile"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 3102.454,
+        "answer": "According to the evidence, Northstar's Pune address is not specified. The evidence only mentions a small assembly site in Pune for the operations team [1].\n\nAs for the Q3 delivery rate, the evidence states that Northstar shipped 126 FrostBox-80 lockers during Q3 2026, with 117 shipments arriving by their committed dates, resulting in an on-time delivery rate of 92.9 percent [2]."
+      },
+      {
+        "id": "m17",
+        "category": "missing",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "q3-operations",
+          "incident-2026-11-12",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1240.416,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m18",
+        "category": "missing",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "decision-log-2026-11-20",
+          "support-playbook",
+          "incident-2026-11-12",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1318.791,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m19",
+        "category": "partial",
+        "required_source_recall": 1.0,
+        "answer_correct": false,
+        "citation_coverage": 0.0,
+        "conflict_handled": null,
+        "abstention_correct": false,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-catalog",
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "q3-operations"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 1399.55,
+        "answer": "I could not find enough information in the indexed documents to answer that question."
+      },
+      {
+        "id": "m20",
+        "category": "conflict",
+        "required_source_recall": 1.0,
+        "answer_correct": true,
+        "citation_coverage": 0.5,
+        "conflict_handled": true,
+        "abstention_correct": true,
+        "grounded": false,
+        "selected_sources": [
+          "synthetic-policy-b",
+          "synthetic-policy-a",
+          "decision-log-2026-11-20",
+          "decision-log-2026-11-20"
+        ],
+        "second_document_irrelevant": true,
+        "latency_ms": 6689.902,
+        "answer": "The retention period for the Aurora pilot is 30 days, as stated in [2] source: synthetic_policy_a.txt [2]. \n\nThe retention period for the Borealis pilot is 90 days, as stated in [1] source: synthetic_policy_b.txt [1]."
+      }
+    ],
+    "metrics": {
+      "required_source_recall": 0.975,
+      "answer_correctness": 0.55,
+      "citation_coverage": 0.725,
+      "conflict_handling": 1.0,
+      "abstention_accuracy": 0.9,
+      "grounding_rate": 0.05,
+      "second_document_irrelevant_rate": 0.9,
+      "latency_ms": {
+        "p50": 2593.263,
+        "p95": 6689.902
+      }
+    }
+  }
+}

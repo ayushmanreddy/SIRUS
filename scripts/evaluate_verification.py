@@ -64,9 +64,9 @@ def summarize(rows):
         "claim_precision": precision, "claim_recall": recall,
         "claim_f1": 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else None,
         "tp": tp, "fp": fp, "fn": fn,
-        "false_grounding_rate": sum(r["grounded"] and not r["gold_groundable"] for r in rows) / len(rows),
+        "false_grounding_rate": sum(r["grounded"] and not r["gold_grounding_eligible"] for r in rows) / len(rows),
         "false_grounding_among_grounded": (
-            sum(r["grounded"] and not r["gold_groundable"] for r in rows) / sum(r["grounded"] for r in rows)
+            sum(r["grounded"] and not r["gold_grounding_eligible"] for r in rows) / sum(r["grounded"] for r in rows)
             if any(r["grounded"] for r in rows) else None),
         "grounding_rate": sum(r["grounded"] for r in rows) / len(rows),
         "answer_abstention_rate": sum(r["answer_abstained"] for r in rows) / len(rows),
@@ -105,12 +105,16 @@ async def evaluate(args):
                     matches = [c for c in claims if normalized(gold["text"]) in normalized(c.text)]
                     atomics.append({**gold, "predicted_supported": bool(matches) and all(c.semantic_verified for c in matches),
                                     "extracted_unit_matches": len(matches)})
-                correct = all(c["label"] == "supported" for c in case["claims"])
+                semantically_supported = all(c["label"] == "supported" for c in case["claims"])
+                grounding_eligible = semantically_supported and bool(claims) and all(
+                    claim.provenance_valid for claim in claims
+                )
                 row = {"id": case["id"], "category": case["category"], "answer": case["answer"],
                        "evidence": case["evidence"], "rationale": case["rationale"], "claims": [asdict(c) for c in claims],
                        "atomic_claims": atomics, "grounded": grounded,
-                       "gold_groundable": correct and not case.get("invalid_citation", False),
-                       "answer_correct": correct, "answer_abstained": is_insufficient_answer(case["answer"]),
+                        "gold_semantically_supported": semantically_supported,
+                        "gold_grounding_eligible": grounding_eligible,
+                        "answer_correct": semantically_supported, "answer_abstained": is_insufficient_answer(case["answer"]),
                        "timeout": any(c["timeout"] for c in recorder.calls), "latency_ms": elapsed,
                        "llm_calls": recorder.calls}
                 output["modes"][mode].append(row)

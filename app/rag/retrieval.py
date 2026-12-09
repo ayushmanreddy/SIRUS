@@ -21,6 +21,7 @@ class RetrievedChunk:
     chunk_index: int | None
     content: str
     score: float
+    section_path: tuple[str, ...] = ()
 
 
 class RetrievalService:
@@ -112,6 +113,7 @@ class RetrievalService:
                     chunk_index=metadata.chunk_index,
                     content=metadata.content,
                     score=round(float(result.score), 6),
+                    section_path=tuple(metadata.extra.get("section_path", [])),
                 )
             )
 
@@ -127,6 +129,7 @@ class RetrievalService:
                 chunk_index=item.chunk_index,
                 content=item.content,
                 score=item.score,
+                section_path=item.section_path,
             )
             for index, item in enumerate(chunks, start=1)
         ]
@@ -156,7 +159,7 @@ class RetrievalService:
                 fused[chunk.chunk_id] = (chunk, score)
         ordered = sorted(fused.values(), key=lambda item: (-item[1], item[0].chunk_id))[:limit]
         return [
-            RetrievedChunk(index, chunk.document_id, chunk.document_name, chunk.chunk_id, chunk.page_number, chunk.chunk_index, chunk.content, round(score, 6))
+            RetrievedChunk(index, chunk.document_id, chunk.document_name, chunk.chunk_id, chunk.page_number, chunk.chunk_index, chunk.content, round(score, 6), chunk.section_path)
             for index, (chunk, score) in enumerate(ordered, start=1)
         ]
 

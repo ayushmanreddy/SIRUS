@@ -38,6 +38,27 @@ async def test_exact_support_with_nonsequential_citation_one_call():
 
 
 @pytest.mark.asyncio
+async def test_runtime_bulleted_introduction_does_not_trigger_precheck_provenance():
+    answer = """Here are the most important points summarized from the provided evidence:
+
+- V1 remains the stable local default [1], [2], [3].
+- V2 is an experimental preview [2], [3]."""
+    sources = [
+        RetrievedChunk(1, "one", "one.txt", "one", 1, 0, "V1 remains the stable local default.", 1.0),
+        RetrievedChunk(2, "two", "two.txt", "two", 1, 0, "V1 remains the stable local default. V2 is an experimental preview.", 1.0),
+        RetrievedChunk(3, "three", "three.txt", "three", 1, 0, "V1 remains the stable local default. V2 is an experimental preview.", 1.0),
+    ]
+    data = {"coverage_complete": True, "claims": [
+        {"claim_id": 1, "status": "supported", "spans": [{"citation_id": citation, "quote": "V1 remains the stable local default."} for citation in (1, 2, 3)]},
+        {"claim_id": 2, "status": "supported", "spans": [{"citation_id": citation, "quote": "V2 is an experimental preview."} for citation in (2, 3)]},
+    ]}
+    claims, llm = await run(data, answer, sources)
+    assert [claim.citation_ids for claim in claims] == [[1, 2, 3], [2, 3]]
+    assert all(claim.semantic_verified for claim in claims)
+    llm.generate.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("data", [
     verdict(citation=99), verdict(quote="Paris is in Germany."),
     {"coverage_complete": False, "claims": []},
@@ -76,11 +97,23 @@ async def test_missed_second_claim_rejects_entire_batch():
 
 
 @pytest.mark.asyncio
+async def test_supported_comparison_requires_exact_spans_from_every_cited_source():
+    other = RetrievedChunk(4, "other", "other.txt", "other-chunk", 1, 0, "Paris is France's capital.", 1.0)
+    answer = "Paris is France's capital in both sources [3] [4]."
+    data = {"coverage_complete": True, "claims": [
+        {"claim_id": 1, "status": "supported", "spans": [{"citation_id": 3, "quote": "Paris is the capital of France."}]}
+    ]}
+    claims, _ = await run(data, answer, [SOURCE, other])
+    assert not claims[0].semantic_verified
+
+
+@pytest.mark.asyncio
 async def test_timeout_fails_closed_without_retry():
     llm = AsyncMock()
     llm.generate.side_effect = TimeoutError()
     claims = await verify_semantically(ANSWER, [SOURCE], verify_claims(ANSWER, [SOURCE]), llm, "existing-model")
     assert not claims[0].semantic_verified
+    assert claims[0].verification_rejection == "timeout"
     llm.generate.assert_awaited_once()
 
 

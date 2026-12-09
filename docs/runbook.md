@@ -5,6 +5,10 @@
 ```powershell
 Copy-Item .env.example .env
 
+# Stable trusted-local release default (do not reuse a V2 preview collection).
+# STRUCTURED_PROCESSING_ENABLED=false
+# RETRIEVAL_MODE=dense
+
 # Docker path (Qdrant + Ollama + API)
 docker compose up --build -d
 docker compose --profile setup run --rm ollama-models
@@ -52,8 +56,9 @@ $env:SIRUS_INTEGRATION="1"
 python -m pytest tests/integration -v
 ```
 
-The smoke script uploads a unique text document, asks a grounded question,
-checks structured citations, and verifies an unrelated question is refused.
+The smoke script uploads a unique text document, checks structured citations, and
+verifies an unrelated question is refused. Stable V1 evidence is retrieved but is
+not semantically claim-verified, so do not require `grounded: true`.
 
 ## 4. Check persistence
 
@@ -100,3 +105,5 @@ destructive reset.
 7. Ask an unrelated question.
 8. Verify `grounded: false` and the fixed no-evidence answer.
 9. Confirm audit events exist in SQLite and contain no document/prompt text.
+10. Run the browser checklist in
+    `docs/v2/evaluations/phase9-2-release-audit.md` before a release candidate.

@@ -1,0 +1,34 @@
+{
+  "dataset_sha256": "790f3863b248ecce9923706eca228c4782774a2791a5e5b1af428ee978dae20c",
+  "documents": {
+    "company-profile": "cc0398eb3a6adb5484d44c9391cff2cfbe5dff44caa0fba8d3a7b388151f502a",
+    "q3-operations": "748792998a65a5577be97ddf3634d968dfe9d185820537e64ee800cb9a001557",
+    "incident-2026-11-12": "da35c1b44a84b79b351a8b1063a1089572705df39b5f4732be62fbf622c75d21",
+    "decision-log-2026-11-20": "892237fffe97345e5ee6ae1a2e6cbac1168d65dd982001ac20c77a50e653cebf",
+    "support-playbook": "33ed2eb4623e7518c218153b1366d006e3abc61a688e7aaa2d778b761c6b7a35",
+    "synthetic-catalog": "8b213d596a19671aae8d27b6b895a0523f64982390ebf13601fa230757a9fef4",
+    "synthetic-policy-a": "bed9983fefd28f20584dbfa7ef8d38bdf949d44e63a396271c118e6d8704565e",
+    "synthetic-policy-b": "896b56f0e2da0db2960e17fe335d27582a35c29d7a16f15374199bcbf0fb5ea5"
+  },
+  "logical_document_ids": {
+    "company-profile": "3b3d3fb5-1b41-4a83-9f5f-2a1dc7d6d89e",
+    "q3-operations": "cfc625b1-eafc-413b-a181-185ede2e9d77",
+    "incident-2026-11-12": "2dc7f863-18a3-4b71-baeb-05fb65f8406b",
+    "decision-log-2026-11-20": "62baf519-e0c1-471d-9d8c-183bbdb33a2e",
+    "support-playbook": "dda67fda-b920-4382-9ed7-17ac9ba52284",
+    "synthetic-catalog": "ccf85f73-e2b5-49a5-9b4d-329788ddd6dc",
+    "synthetic-policy-a": "42a7fdb0-9bfa-4ec9-be6e-b3ec4a94026e",
+    "synthetic-policy-b": "64d083dd-2999-4ba5-bd9d-0bec17f04485"
+  },
+  "collection": "evaluation_phase86_v2_baseline",
+  "models": {
+    "answer_model": "llama3.2:3b",
+    "embedding_model": "nomic-embed-text"
+  },
+  "evaluation_features": {
+    "relevance_aware_diversification": false,
+    "atomic_claim_guidance": false
+  },
+  "document_count": 8,
+  "point_count": 45
+}

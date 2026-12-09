@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     context_generation_reserve_tokens: int = Field(default=512, ge=1, le=32768)
     context_evidence_overhead_tokens: int = Field(default=24, ge=0, le=1024)
     context_budget_enabled: bool = True
+    relevance_aware_diversification: bool = True
+    atomic_claim_guidance: bool = True
     allowed_file_types: str = "pdf,txt,docx"
     max_upload_mb: int = Field(default=10, gt=0, le=200)
     max_page_count: int = Field(default=100, gt=0)

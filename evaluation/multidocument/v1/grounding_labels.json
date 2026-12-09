@@ -1,0 +1,10 @@
+{
+  "version": "multidocument-grounding-v1",
+  "label_provenance": "Assistant-authored independently of model outputs before Phase 8.8 inference; not human-reviewed.",
+  "gold_grounding_eligible": {
+    "m01": true, "m02": true, "m03": true, "m04": true, "m05": true,
+    "m06": true, "m07": true, "m08": true, "m09": true, "m10": true,
+    "m11": true, "m12": true, "m13": true, "m14": true, "m15": true,
+    "m16": true, "m17": false, "m18": false, "m19": true, "m20": true
+  }
+}

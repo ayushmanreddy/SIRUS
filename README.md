@@ -16,11 +16,21 @@ service.
 
 > V1 is designed for a trusted single-user local deployment. It has **no
 > authentication**. Do not expose it to the public internet. The
-> `/agent/execute_code` endpoint executes Python in a restricted subprocess and is
-> a demo feature; disable or remove it before any shared deployment.
+> `/agent/execute_code` is a demo-only subprocess, not a production security
+> sandbox; keep it disabled and remove it before any shared deployment.
 
 Docker Compose binds the API, Qdrant, and Ollama ports to `127.0.0.1` by
 default. Loopback binding limits network exposure; it is not authentication.
+
+## Release status
+
+- **V1 dense is the stable, trusted-local default.** It returns retrieved evidence
+  and citations, but does not report answers as claim-verified/grounded.
+- **V2 structured/hybrid is an experimental preview.** It adds selection and
+  verification telemetry but is not the release default: correctness did not
+  improve, tail latency increased, and safety telemetry remains incomplete.
+- Do not use either mode for a public, shared, or multi-tenant deployment. See
+  `docs/v2/evaluations/phase9-2-release-audit.md` before release.
 
 ## Contents
 
@@ -67,6 +77,8 @@ default. Loopback binding limits network exposure; it is not authentication.
   it cannot answer when evidence is insufficient.
 - Reports `evidence_retrieved` separately from `grounded`; V1 does not perform
   claim-level verification, so generated answers are not reported as grounded.
+- Keeps V1 dense defaults separate from opt-in V2 structured/hybrid preview
+  collections; never mix models or collection namespaces.
 - Reports liveness, dependency readiness (including whether the configured
   Ollama models are installed), and system status.
 
@@ -244,6 +256,14 @@ VECTOR_STORE_URL=http://localhost:6333
 Configuration is validated at startup. `CHUNK_OVERLAP` must be smaller than
 `CHUNK_SIZE`; unsupported file types and non-SQLite database URLs are rejected.
 
+### Stable and preview configuration
+
+For the stable V1 release, retain `STRUCTURED_PROCESSING_ENABLED=false` and
+`RETRIEVAL_MODE=dense`. V2 preview requires `STRUCTURED_PROCESSING_ENABLED=true`
+with its own SQLite database and `QDRANT_COLLECTION`; it may use `hybrid`,
+`RELEVANCE_AWARE_DIVERSIFICATION`, and `ATOMIC_CLAIM_GUIDANCE`. Do not point a V2
+preview process at V1 data or collections.
+
 ### Chunking strategy and trade-offs
 
 Chunks target 800 characters with 120 characters of overlap. Character sizing is
@@ -361,17 +381,30 @@ Two self-contained HTML pages are included under `site/`:
 Both pages call the same `/api` routes and are served by `site/serve.py`, a
 standard-library proxy that listens on `127.0.0.1:8080` and forwards an explicit
 allowlist of API routes to the SIRUS backend at `127.0.0.1:8000`. The pages are
-not mounted inside FastAPI and do not use a frontend framework. The alternate
-page loads Google Fonts when available and falls back to system fonts offline; it
-makes no other external requests.
+not mounted inside FastAPI, use no frontend framework, and make no third-party
+network requests.
 
 Start the helper with:
 
 ```powershell
-python .\site\serve.py
+# Stable V1 (default): proxies only to 127.0.0.1:8000
+python .\site\serve.py --backend v1 --port 8080
 ```
 
 Keep its window open while using either page and press `Ctrl+C` to stop it.
+
+For an isolated V2 preview, start the approved Phase86 stack manually, then use a
+different local UI port. The proxy accepts only these named loopback backends:
+
+```powershell
+# V2 baseline: 127.0.0.1:8002 -> http://127.0.0.1:8082/
+python .\site\serve.py --backend v2-baseline --port 8082
+# V2 optimized: 127.0.0.1:8001 -> http://127.0.0.1:8081/
+python .\site\serve.py --backend v2-optimized --port 8081
+```
+
+The UI displays the active configuration and marks both V2 choices
+**Experimental**. Never use a V2 preview process against V1 collections or data.
 
 ## API endpoints
 
@@ -485,7 +518,8 @@ Follow the retrieved evidence, the LLM should produce something like:
 {
   "answer": "The project code name is ORION-7, and the project lead is Ada Lovelace [1].",
   "model": "llama3.1:8b",
-  "grounded": true,
+  "grounded": false,
+  "evidence_retrieved": true,
   "sources": [
     {
       "citation_id": 1,
@@ -671,3 +705,4 @@ examples/
 - [Local runbook](docs/runbook.md)
 - [Learning guide](docs/learning-guide.md)
 - [Epic 2 local models](docs/epic-2-local-models.md)
+- [Release preparation](docs/v2/evaluations/phase9-3-release-preparation.md)

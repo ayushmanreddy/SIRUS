@@ -1,0 +1,10 @@
+{
+  "version": "selection-development-v1",
+  "label_provenance": "Assistant-authored development cases; separate from frozen benchmarks.",
+  "cases": [
+    {"id":"s01","question":"retention policy","relevant":["a-1","a-2"],"chunks":[["a-1","a","retention policy details",0.9],["a-2","a","retention exception details",0.8],["b-1","b","unrelated sales forecast",0.7]]},
+    {"id":"s02","question":"compare retention","relevant":["a-1","b-1"],"chunks":[["a-1","a","retention is 30 days",0.9],["a-2","a","retention exception",0.8],["b-1","b","retention is 90 days",0.7]]},
+    {"id":"s03","question":"compare incident support response","relevant":["a-1","b-1"],"chunks":[["a-1","a","incident dashboard response",0.9],["a-2","a","incident log details",0.8],["b-1","b","support response procedure",0.7]]},
+    {"id":"s04","question":"retention policy","relevant":["a-1"],"chunks":[["a-1","a","retention policy details",0.9],["a-2","a","retention policy details",0.8],["b-1","b","unrelated sales forecast",0.7]]}
+  ]
+}

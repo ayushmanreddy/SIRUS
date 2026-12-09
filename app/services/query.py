@@ -34,6 +34,8 @@ class QueryResult:
     context_tokens_estimated: int = 0
     context_token_count_exact: bool = False
     claims: list[ClaimVerification] = field(default_factory=list)
+    evidence_trace: list[dict] = field(default_factory=list)
+    timings_ms: dict[str, float] = field(default_factory=dict)
 
 
 class QueryService:
@@ -98,11 +100,15 @@ class QueryService:
             document_id=document_id,
         )
         self._record_timing(correlation_id, "retrieval", retrieval_started_at)
+        timings_ms = {"retrieval": round((time.perf_counter() - retrieval_started_at) * 1000, 3)}
+        selection_started_at = time.perf_counter()
         selection = (
-            select_evidence(question, sources, model_context_tokens=self._settings.answer_model_context_tokens, system_reserve_tokens=self._settings.context_system_reserve_tokens, question_reserve_tokens=self._settings.context_question_reserve_tokens, generation_reserve_tokens=self._settings.context_generation_reserve_tokens, evidence_overhead_tokens=self._settings.context_evidence_overhead_tokens)
+            select_evidence(question, sources, model_context_tokens=self._settings.answer_model_context_tokens, system_reserve_tokens=self._settings.context_system_reserve_tokens, question_reserve_tokens=self._settings.context_question_reserve_tokens, generation_reserve_tokens=self._settings.context_generation_reserve_tokens, evidence_overhead_tokens=self._settings.context_evidence_overhead_tokens, organize=self._settings.structured_processing_enabled, diversify_documents=self._settings.structured_processing_enabled, relevance_aware_diversification=self._settings.structured_processing_enabled and self._settings.relevance_aware_diversification)
             if self._settings.context_budget_enabled
-            else unbudgeted_evidence_selection(question, sources, model_context_tokens=self._settings.answer_model_context_tokens, system_reserve_tokens=self._settings.context_system_reserve_tokens, question_reserve_tokens=self._settings.context_question_reserve_tokens, generation_reserve_tokens=self._settings.context_generation_reserve_tokens, evidence_overhead_tokens=self._settings.context_evidence_overhead_tokens)
+            else unbudgeted_evidence_selection(question, sources, model_context_tokens=self._settings.answer_model_context_tokens, system_reserve_tokens=self._settings.context_system_reserve_tokens, question_reserve_tokens=self._settings.context_question_reserve_tokens, generation_reserve_tokens=self._settings.context_generation_reserve_tokens, evidence_overhead_tokens=self._settings.context_evidence_overhead_tokens, organize=self._settings.structured_processing_enabled)
         )
+        timings_ms["selection"] = round((time.perf_counter() - selection_started_at) * 1000, 3)
+        self._record_timing(correlation_id, "selection", selection_started_at)
         sources = selection.chunks
         if not sources:
             return QueryResult(
@@ -113,7 +119,7 @@ class QueryService:
                 evidence_retrieved=False,
             )
 
-        system_prompt, user_prompt = build_rag_prompt(question, sources)
+        system_prompt, user_prompt = build_rag_prompt(question, sources, organize=self._settings.structured_processing_enabled, atomic_guidance=self._settings.atomic_claim_guidance)
         generation_started_at = time.perf_counter()
         try:
             generated = await self._llm.generate(
@@ -126,6 +132,7 @@ class QueryService:
             logger.error("Answer generation failed because the LLM service is unavailable.")
             raise
         self._record_timing(correlation_id, "generation", generation_started_at)
+        timings_ms["generation"] = round((time.perf_counter() - generation_started_at) * 1000, 3)
 
         answer = generated.strip()
         if answer.upper().startswith("ANSWER:"):
@@ -138,7 +145,10 @@ class QueryService:
 
         grounded = False
         if self._settings.structured_processing_enabled and answer != NO_EVIDENCE_ANSWER:
+            verification_started_at = time.perf_counter()
             claims = await verify_semantically(answer, sources, claims, self._llm, model)
+            timings_ms["verification"] = round((time.perf_counter() - verification_started_at) * 1000, 3)
+            self._record_timing(correlation_id, "verification", verification_started_at)
             grounded = bool(claims) and all(c.semantic_verified and c.status == "supported" for c in claims)
 
         self._audit.record(
@@ -152,6 +162,9 @@ class QueryService:
                 "context_tokens_estimated": selection.estimated_total_tokens,
                 "context_token_count_exact": selection.token_count_exact,
                 "claim_statuses": {status: sum(claim.status == status for claim in claims) for status in ("supported", "unsupported", "contradicted", "unverifiable")},
+                "selection": selection.decisions,
+                "verification_rejections": {reason: sum(claim.verification_rejection == reason for claim in claims) for reason in sorted({claim.verification_rejection for claim in claims if claim.verification_rejection})},
+                "timings_ms": timings_ms,
             },
         )
         self._record_timing(correlation_id, "total", started_at)
@@ -164,6 +177,8 @@ class QueryService:
             context_tokens_estimated=selection.estimated_total_tokens,
             context_token_count_exact=selection.token_count_exact,
             claims=claims,
+            evidence_trace=selection.decisions,
+            timings_ms=timings_ms,
         )
 
     async def _ensure_query_compatible(self) -> None:
