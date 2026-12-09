@@ -1,158 +1,129 @@
-# SIRUS — Private Local RAG Knowledge Assistant
+# SIRUS
 
-SIRUS is a locally runnable, retrieval-augmented generation (RAG) service. It turns
-your documents into a private question-answering knowledge base:
+**Local evidence intelligence for private documents.**
 
-**upload → extract → chunk → embed → store in Qdrant → retrieve → answer with
-Ollama → return traceable source references.**
+A retrieval-augmented generation (RAG) system built around traceable sources, explicit uncertainty and reproducible engineering evaluation. Upload documents, ask questions across your library, and inspect the evidence behind each answer — using local models rather than a hosted inference API.
 
-Nothing leaves your machine. SIRUS does not train or fine-tune a model. The
-embedding model handles semantic retrieval, Qdrant stores vectors, and the local
-LLM writes an answer grounded in retrieved passage text.
+`Python` · `FastAPI` · `Ollama` · `Qdrant` · `SQLite FTS5` · `216 passing tests`
 
-In short: add a PDF, text file, or Word document, ask a question, and get an
-answer with the passages it came from. Your files are not sent to a hosted AI
-service.
+![SIRUS conversational workspace showing a cited answer and an explicit unverified status](docs/assets/sirus-conversation.png)
 
-> V1 is designed for a trusted single-user local deployment. It has **no
-> authentication**. Do not expose it to the public internet. The
-> `/agent/execute_code` is a demo-only subprocess, not a production security
-> sandbox; keep it disabled and remove it before any shared deployment.
+*Actual V2 preview running on a local workstation with fictional demonstration documents. Retrieved evidence is not automatically verified.*
 
-Docker Compose binds the API, Qdrant, and Ollama ports to `127.0.0.1` by
-default. Loopback binding limits network exposure; it is not authentication.
+> **Release status:** V1 dense retrieval is the stable trusted-local default. V2 is an experimental preview, not a production-ready replacement. Neither mode is approved for public or shared deployment.
 
-## Release status
+## Engineering highlights
 
-- **V1 dense is the stable, trusted-local default.** It returns retrieved evidence
-  and citations, but does not report answers as claim-verified/grounded.
-- **V2 structured/hybrid is an experimental preview.** It adds selection and
-  verification telemetry but is not the release default: correctness did not
-  improve, tail latency increased, and safety telemetry remains incomplete.
-- Do not use either mode for a public, shared, or multi-tenant deployment. See
-  `docs/v2/evaluations/phase9-2-release-audit.md` before release.
-
-## Contents
-
-1. [What SIRUS does](#what-sirus-does)
-2. [Architecture](#architecture)
-3. [Technology stack](#technology-stack)
-4. [Prerequisites](#prerequisites)
-5. [Installation](#installation)
-6. [Quick start on Windows (four windows)](#quick-start-on-windows-four-windows)
-7. [Environment configuration](#environment-configuration)
-8. [Ollama model setup](#ollama-model-setup)
-9. [Qdrant setup](#qdrant-setup)
-10. [Docker instructions](#docker-instructions)
-11. [Starting FastAPI natively](#starting-fastapi-natively)
-12. [Website interfaces](#website-interfaces)
-13. [API endpoints](#api-endpoints)
-14. [Example document ingestion](#example-document-ingestion)
-15. [Demo files: Northstar Cold Chain](#demo-files-northstar-cold-chain)
-16. [Example question and answer](#example-question-and-answer)
-17. [Example source references](#example-source-references)
-18. [Running tests](#running-tests)
-19. [Common errors and fixes](#common-errors-and-fixes)
-20. [Current limitations](#current-limitations)
-21. [Changing the embedding model](#changing-the-embedding-model)
-22. [Project layout](#project-layout)
-23. [Documentation](#documentation)
-
-## What SIRUS does
-
-- Accepts `PDF`, `TXT`, and `DOCX` uploads with size/type/page validation.
-- Extracts digital PDF text natively and falls back to EasyOCR only for
-  image-only pages. TXT uses encoding fallbacks; DOCX reads paragraphs and tables.
-- Normalizes text and produces overlapping, boundary-aware chunks with page
-  numbers and stable chunk IDs.
-- Generates embeddings through Ollama (`POST /api/embed`) in batches.
-- Stores vectors, document IDs, chunk IDs, page numbers, excerpts, and hashes in
-  Qdrant using deterministic point IDs.
-- Keeps a SQLite document registry for listing documents, detecting duplicates,
-  and guarding embedding-model/collection compatibility.
-- Embeds the question with the same model, retrieves top-k chunks with an
-  optional similarity threshold, and asks the local LLM to answer **only** from
-  the retrieved evidence.
-- Returns structured citations (document, chunk, page, score, excerpt) and says
-  it cannot answer when evidence is insufficient.
-- Reports `evidence_retrieved` separately from `grounded`; V1 does not perform
-  claim-level verification, so generated answers are not reported as grounded.
-- Keeps V1 dense defaults separate from opt-in V2 structured/hybrid preview
-  collections; never mix models or collection namespaces.
-- Reports liveness, dependency readiness (including whether the configured
-  Ollama models are installed), and system status.
+| Subsystem | Implementation |
+| --- | --- |
+| Document ingestion | PDF, TXT and DOCX; native extraction, OCR fallback, bounded uploads and SHA-256 duplicate detection |
+| Structured processing | Page-aware chunks, section metadata and stable provenance |
+| Hybrid search | Dense vector search and SQLite FTS5 lexical search, combined using reciprocal rank fusion (RRF) |
+| Context management | Estimated-token budgets, overlap reduction and citation-preserving evidence selection |
+| Claim verification | Structured model verdicts, citation association, exact supporting spans and fail-closed grounding |
+| Multi-document reasoning | Evidence grouping, comparison guidance and conservative conflict detection |
+| Evaluation | Labeled corpora, retrieval metrics, abstention, correctness, grounding and stage latency |
+| Interface | Dependency-free conversational workspace, light/dark appearance, document drawer, inline citations and expandable verification |
 
 ## Architecture
 
 ```mermaid
-flowchart LR
-    U[User / API client] -->|POST /documents/ingest| API[FastAPI routers]
-    API --> EXT[Extraction\nPyMuPDF native text\nEasyOCR fallback\nTXT / DOCX]
-    EXT --> CH[Chunking\nnormalize + overlap + page metadata]
-    CH --> EMB[Ollama embeddings\n/api/embed]
-    EMB --> Q[(Qdrant\ndocuments collection)]
-    API --> REG[(SQLite\ndocument registry + audit)]
-
-    U -->|POST /documents/query| API
-    API --> RET[Retrieval\nembed question + similarity search]
-    RET --> EMB
-    RET --> Q
-    RET --> P[Grounded prompt\nquestion + evidence + rules]
-    P --> LLM[Ollama LLM\n/api/generate]
-    LLM --> A[Answer + structured sources]
-    A --> U
+flowchart TD
+    U[Conversational workspace] --> P[Local HTTP proxy]
+    P --> A[FastAPI]
+    A --> I[Validated document ingestion]
+    I --> E[PDF / TXT / DOCX extraction]
+    E --> C[Page-aware or structured chunking]
+    C --> M[Ollama embeddings]
+    M --> Q[(Qdrant)]
+    C --> S[(SQLite registry / optional FTS5)]
+    A --> R[Query orchestration]
+    R --> D[Dense retrieval]
+    Q --> D
+    R --> L[Lexical retrieval - V2]
+    S --> L
+    D --> F[Rank fusion - hybrid mode]
+    L --> F
+    D -->|V1 dense| B[Evidence selection]
+    F --> B
+    B --> G[Local answer generation]
+    G --> V[Claim and span verification - V2]
+    G -->|V1| O[Answer and source references]
+    V --> O
+    O --> U
 ```
 
-Data flow for ingestion:
+The application uses explicit Python orchestration rather than a RAG framework. Document identity, embedding compatibility and source provenance are maintained across ingestion and retrieval. V2 adds a separate verification stage; the existence of a citation alone is not sufficient to mark an answer grounded.
 
-1. `app/api/documents.py` streams the upload with a hard size cap.
-2. `app/documents/extraction.py` validates the type and extracts per-page text
-   (in a worker thread, so OCR/PDF parsing does not block the event loop).
-3. `app/services/ingestion.py` checks the SHA-256 duplicate index, chunks each
-   page with `app/rag/chunking.py`, probes the live embedding dimension, verifies
-   collection compatibility, embeds in batches, and upserts points.
-4. `app/services/document_registry.py` records document identity and chunk
-   summaries in SQLite.
+### V1 versus V2
 
-Data flow for a question:
+| | V1 stable | V2 experimental |
+| --- | --- | --- |
+| Chunking | Boundary-aware, overlapping | Structure-aware hierarchical |
+| Retrieval | Dense | Dense, sparse or hybrid |
+| Context | Retrieved passages | Budgeted evidence selection |
+| Verification | No semantic grounding claim | Claim-level, fail-closed |
+| Deployment | Trusted local | Isolated trusted-local evaluation |
 
-1. `app/api/documents.py` validates the question.
-2. `app/services/query.py` checks whether anything is indexed, then calls
-   `app/rag/retrieval.py`.
-3. Retrieval embeds the question and searches Qdrant with an optional
-   `document_id` filter and score threshold.
-4. `app/rag/prompts.py` builds the anti-hallucination system prompt and numbered
-   evidence blocks.
-5. The local LLM answer is normalized; an explicit "insufficient information"
-   answer becomes `grounded: false`. Structured sources are returned regardless.
+V2 uses separate SQLite databases and Qdrant collections. Do not mix V1 and V2 indexes or embedding models.
 
-## Technology stack
+## Evaluation results
 
-- Python 3.11+ (Docker image uses 3.12)
-- FastAPI + Uvicorn + Pydantic v2 / pydantic-settings
-- Ollama for local generation and embeddings
-- Qdrant for vector storage and cosine similarity search
-- PyMuPDF for PDF parsing/rendering, EasyOCR for scanned pages
-- python-docx for DOCX
-- SQLite for the document registry and redacted audit events
-- pytest / pytest-asyncio for tests
+### Retrieval experiment
 
-No LangChain, Redis, Kafka, agents, or graph database is used. The pipeline is
-deliberately explicit and small enough to understand end to end.
+On the eight-document, 40-query evaluation corpus, the isolated Phase 4 comparison reported:
 
-## Prerequisites
+| Metric | V2 dense | V2 sparse | V2 hybrid |
+| --- | ---: | ---: | ---: |
+| Recall@4 | 97.5% | 31.25% | 97.5% |
+| MRR | 0.7875 | 0.2250 | 0.8125 |
+| nDCG@4 | 0.9120 | 0.3153 | 0.9304 |
+| p95 latency | 4.15 s | 1.23 s | 2.47 s |
 
-- Docker Desktop with Docker Compose, **or**
-- Python 3.11+ plus locally running Ollama and Qdrant.
-- Approximately 6 GB free disk space for `llama3.1:8b` and
-  `nomic-embed-text` (less for smaller models such as `qwen2.5:0.5b`).
-- EasyOCR downloads recognition weights on first OCR use. Run one OCR PDF while
-  online before relying on fully offline operation.
+Hybrid retrieval improved ranking on this corpus without increasing recall. Latency figures are individual experiment observations, not general performance guarantees.
 
-## Installation
+### Repeated end-to-end evaluation
 
-Clone the repository and enter the project directory. Then either use Docker
-(recommended for a first run) or create a virtual environment:
+Phase 8.6 used 20 multi-document queries, three repetitions per configuration (180 query executions). The following are the reported aggregate results, including mean per-run p95 latency.
+
+| Metric | V1 dense | V2 baseline | V2 optimized |
+| --- | ---: | ---: | ---: |
+| Required-source recall | 97.5% | 97.5% | 97.5% |
+| Answer correctness | 58.3% | 58.3% | 56.7% |
+| Mean p95 latency | 3.94 s | 7.24 s | 8.44 s |
+
+Optimized V2 achieved 81.4% citation coverage, 100% abstention on the labeled abstention cases and 15% answer grounding. These results do **not** establish improved answer correctness or latency over V1. Historical raw records omitted some diagnostics, preventing retrospective measurement of true false-grounding and selection precision.
+
+A later diagnostic run (Phase 8.9) observed equal V2 correctness of 55%, zero observed false grounding under its labeled protocol, and lower p95 latency for optimized V2 than baseline V2 (15.38 s versus 31.71 s). A separate six-case development comparison favored baseline prompt guidance (4/6 grounded versus 3/6). These mixed results do not justify promoting V2 to the stable default.
+
+**Evaluation limitations:** small synthetic corpora, labels not independently human-reviewed, model-dependent verification, variable local latency, and incomplete historical telemetry. Final UI and claim-extraction fixes were regression-tested but the frozen benchmark was not rerun after those fixes.
+
+See [repeated evaluation](docs/v2/evaluations/phase8-6-repeated-report.md), [static audit](docs/v2/evaluations/phase8-7-static-audit.md), [telemetry improvements](docs/v2/evaluations/phase8-8-telemetry.md) and [development progress](docs/v2/PROGRESS.md).
+
+## Quick start
+
+### Requirements
+
+- Python 3.11+ and Ollama; Qdrant locally or Docker Desktop with Compose.
+- Model downloads and dependencies require initial network access. EasyOCR may download weights on first use.
+- Evaluated workstation: Ryzen 7 7435HS, 16 GB RAM, RTX 3050 with 4 GB VRAM; `llama3.2:3b` and `nomic-embed-text`. This is a tested configuration, not a minimum hardware specification.
+
+### Option A — Docker Compose
+
+```powershell
+git clone https://github.com/ayushmanreddy/SIRUS.git
+cd SIRUS
+Copy-Item .env.example .env
+docker compose up --build -d
+docker compose --profile setup run --rm ollama-models
+Invoke-RestMethod http://127.0.0.1:8000/health/ready
+```
+
+Use the example configuration for the stable V1 default. Never commit `.env`. Check the configured model names and allow sufficient disk space for downloads.
+
+### Option B — Native Windows setup
+
+From the repository root:
 
 ```powershell
 py -3 -m venv .venv
@@ -160,549 +131,129 @@ py -3 -m venv .venv
 python -m pip install -r requirements-dev.txt
 ```
 
-`requirements.txt` contains runtime dependencies; `requirements-dev.txt` adds
-pytest tooling.
-
-## Quick start on Windows (four windows)
-
-SIRUS uses four local processes: Ollama, Qdrant, the SIRUS API, and the website
-helper. Run each in its own PowerShell window and leave it open while you use
-the app. Everything stays on `127.0.0.1`; nothing is sent to a hosted AI service.
-
-Start Ollama and Qdrant first (use the Docker command in
-[Qdrant setup](#qdrant-setup) if you do not run Qdrant natively). In Ollama, make
-sure these models are available:
-
-- Chat: `llama3.2:3b`
-- Embeddings: `nomic-embed-text`
-
-In a second window, start the SIRUS API. Activate your Python environment and set
-the local service and model names in that same window:
+Start Ollama in its own terminal if it is not already running. Pull the models:
 
 ```powershell
-$env:LLM_SERVICE_URL = "http://127.0.0.1:11434"
-$env:EMBEDDING_SERVICE_URL = "http://127.0.0.1:11434"
-$env:VECTOR_STORE_URL = "http://127.0.0.1:6333"
-$env:LLM_MODEL = "llama3.2:3b"
-$env:REASONING_MODEL = "llama3.2:3b"
-$env:EMBEDDING_MODEL = "nomic-embed-text"
+ollama pull llama3.2:3b
+ollama pull nomic-embed-text
+```
+
+Start Qdrant (or use an existing local instance):
+
+```powershell
+docker run --name sirus-qdrant -p 127.0.0.1:6333:6333 -v sirus-qdrant:/qdrant/storage qdrant/qdrant:v1.12.5
+```
+
+In the activated Python environment, start the API:
+
+```powershell
+$env:DATABASE_URL = 'sqlite:///./data/workbench.db'
+$env:LLM_SERVICE_URL = 'http://127.0.0.1:11434'
+$env:EMBEDDING_SERVICE_URL = 'http://127.0.0.1:11434'
+$env:VECTOR_STORE_URL = 'http://127.0.0.1:6333'
+$env:LLM_MODEL = 'llama3.2:3b'
+$env:REASONING_MODEL = 'llama3.2:3b'
+$env:EMBEDDING_MODEL = 'nomic-embed-text'
+$env:STRUCTURED_PROCESSING_ENABLED = 'false'
+$env:RETRIEVAL_MODE = 'dense'
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-In a third window, start the website helper from the project folder:
+### Open the workspace
+
+With the API running, start the website helper in a separate terminal (Python required for either installation option):
 
 ```powershell
-python .\site\serve.py
-```
-
-Then open <http://127.0.0.1:8080> for the original interface or
-<http://127.0.0.1:8080/sirus-ui.html> for the alternate dark space-style
-interface. Both pages use the same SIRUS API. The API reference is at
-<http://127.0.0.1:8000/docs>.
-
-The website helper uses only Python's standard library and forwards requests to
-the SIRUS API on this computer. Press `Ctrl+C` in its window to stop it. Qdrant
-and SIRUS must remain running while you use either page.
-
-## Environment configuration
-
-Copy the example file. **Never commit `.env`.**
-
-```powershell
-Copy-Item .env.example .env
-```
-
-The example defaults target Docker Compose. For native execution, change these
-four values:
-
-```dotenv
-DATABASE_URL=sqlite:///./data/workbench.db
-LLM_SERVICE_URL=http://localhost:11434
-EMBEDDING_SERVICE_URL=http://localhost:11434
-VECTOR_STORE_URL=http://localhost:6333
-```
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `APP_PROFILE` | `development` | `development`, `demo`, or `offline-demo` (local/private URLs enforced) |
-| `DATABASE_URL` | `sqlite:///./data/workbench.db` | SQLite registry/audit database |
-| `LLM_SERVICE_URL` | `http://localhost:11434` | Ollama generation endpoint |
-| `EMBEDDING_SERVICE_URL` | `http://localhost:11434` | Ollama embedding endpoint |
-| `VECTOR_STORE_URL` | `http://localhost:6333` | Qdrant REST endpoint |
-| `QDRANT_COLLECTION` | `documents` | Collection name |
-| `LLM_MODEL` | `llama3.1:8b` | Model used for RAG answers |
-| `REASONING_MODEL` | `llama3.1:8b` | General agent model |
-| `CODING_MODEL` / `VISION_MODEL` | `qwen2.5-coder:7b` / `llava:7b` | Agent routing models |
-| `EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model (must be installed) |
-| `LLM_TEMPERATURE` | `0.1` | Generation temperature |
-| `CHUNK_SIZE` | `800` | Target chunk size in characters |
-| `CHUNK_OVERLAP` | `120` | Character overlap between chunks |
-| `EMBEDDING_BATCH_SIZE` | `16` | Chunks per embedding request |
-| `RETRIEVAL_TOP_K` | `4` | Default number of retrieved chunks |
-| `RETRIEVAL_SCORE_THRESHOLD` | `0.25` | Minimum cosine score; `0` disables filtering |
-| `ALLOWED_FILE_TYPES` | `pdf,txt,docx` | Accepted upload extensions |
-| `MAX_UPLOAD_MB` | `10` | Upload size limit |
-| `MAX_PAGE_COUNT` | `100` | PDF page limit |
-| `MAX_EXTRACTED_CHARS` | `5000000` | Extracted-text safety cap |
-| `MAX_CHUNKS_PER_DOCUMENT` | `2000` | Chunking safety cap |
-| `OCR_ENABLED` | `true` | Enable OCR fallback for image-only PDF pages |
-| `OCR_LANGUAGES` | `en` | Comma-separated EasyOCR languages |
-| `OCR_DPI` | `200` | Render DPI for OCR |
-| `PDF_NATIVE_TEXT_MIN_CHARS` | `40` | Below this, a page is OCR'd |
-| `REQUEST_TIMEOUT_SECONDS` | `3` | Dependency probe timeout |
-| `VECTOR_STORE_TIMEOUT_SECONDS` | `30` | Qdrant request timeout (collection creation is slower than probes) |
-| `GENERATION_TIMEOUT_SECONDS` | `120` | LLM generation timeout |
-
-Configuration is validated at startup. `CHUNK_OVERLAP` must be smaller than
-`CHUNK_SIZE`; unsupported file types and non-SQLite database URLs are rejected.
-
-### Stable and preview configuration
-
-For the stable V1 release, retain `STRUCTURED_PROCESSING_ENABLED=false` and
-`RETRIEVAL_MODE=dense`. V2 preview requires `STRUCTURED_PROCESSING_ENABLED=true`
-with its own SQLite database and `QDRANT_COLLECTION`; it may use `hybrid`,
-`RELEVANCE_AWARE_DIVERSIFICATION`, and `ATOMIC_CLAIM_GUIDANCE`. Do not point a V2
-preview process at V1 data or collections.
-
-### Chunking strategy and trade-offs
-
-Chunks target 800 characters with 120 characters of overlap. Character sizing is
-deterministic across embedding models and avoids tokenizer coupling. The splitter
-prefers paragraph breaks, then sentence endings, then word boundaries near the
-target size, and avoids tiny trailing fragments. Overlap preserves context across
-boundaries but duplicates a small amount of text and embedding work. Page
-numbers and character offsets are retained for citations.
-
-## Ollama model setup
-
-Start Ollama, then pull both models explicitly. Starting Ollama does **not**
-download models automatically.
-
-On the host:
-
-```powershell
-ollama pull nomic-embed-text
-ollama pull llama3.1:8b
-```
-
-Inside Docker Compose:
-
-```powershell
-docker compose exec ollama ollama pull nomic-embed-text
-docker compose exec ollama ollama pull llama3.1:8b
-```
-
-Or use the one-shot helper (reads `LLM_MODEL` and `EMBEDDING_MODEL` from `.env`):
-
-```powershell
-docker compose --profile setup run --rm ollama-models
-```
-
-The current local workstation setup uses `llama3.2:3b` for chat; set
-`LLM_MODEL` and `REASONING_MODEL` to `llama3.2:3b` and pull that model if you
-want to match it. The examples above use `llama3.1:8b`, which works unchanged.
-
-For a lighter machine, set `LLM_MODEL=qwen2.5:0.5b` and pull that model. Answer
-quality will be lower; the RAG pipeline is unchanged.
-
-Verify readiness distinguishes process and model availability:
-
-```powershell
-Invoke-RestMethod http://localhost:8000/health/ready
-```
-
-If Ollama is reachable but a model is missing, the response is HTTP 503 with a
-check detail such as `model 'nomic-embed-text' is not installed`.
-
-## Qdrant setup
-
-Qdrant is included in Docker Compose with persistent storage in the
-`qdrant-data` volume. To run it alone:
-
-```powershell
-docker run --name sirus-qdrant -p 6333:6333 -v sirus-qdrant:/qdrant/storage qdrant/qdrant:v1.12.5
-```
-
-Qdrant is checked at `GET /healthz`. SIRUS creates the collection lazily on the
-first ingestion; it never deletes or recreates an existing collection at startup.
-
-## Docker instructions
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build -d
-docker compose --profile setup run --rm ollama-models
-Invoke-RestMethod http://localhost:8000/health/ready
-```
-
-- The API is at `http://localhost:8000`, interactive docs at `/docs`.
-- Qdrant is at `http://localhost:6333`.
-- Ollama is at `http://localhost:11434`.
-- `workbench-data` persists SQLite; `qdrant-data` persists vectors; `ollama-data`
-  persists downloaded models.
-- The API waits for Qdrant and Ollama health checks, but readiness still reports
-  `degraded` until models are pulled.
-
-If you prefer Ollama installed natively instead of the Compose service, remove or
-stop the Compose `ollama` service, set `LLM_SERVICE_URL` and
-`EMBEDDING_SERVICE_URL` to `http://host.docker.internal:11434`, and pull the
-models with the host `ollama` CLI. Keep `VECTOR_STORE_URL=http://qdrant:6333`.
-
-GPU acceleration for the Compose Ollama service requires
-`nvidia-container-toolkit`; see the commented `deploy` block in
-`docker-compose.yml`.
-
-## Starting FastAPI natively
-
-Ensure Ollama and Qdrant are running, then:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-$env:DATABASE_URL="sqlite:///./data/workbench.db"
-$env:LLM_SERVICE_URL="http://localhost:11434"
-$env:EMBEDDING_SERVICE_URL="http://localhost:11434"
-$env:VECTOR_STORE_URL="http://localhost:6333"
-python -m uvicorn app.main:app --reload --port 8000
-```
-
-The app validates configuration on import and initializes SQLite schema during
-the FastAPI lifespan. It does not contact Qdrant or Ollama at startup, so an
-offline dependency produces a degraded readiness response rather than a crash.
-
-## Website interfaces
-
-Two self-contained HTML pages are included under `site/`:
-
-| Page | URL | Description |
-| --- | --- | --- |
-| `site/index.html` | <http://127.0.0.1:8080/> | Original light interface |
-| `site/sirus-ui.html` | <http://127.0.0.1:8080/sirus-ui.html> | Alternate dark space-style interface |
-
-Both pages call the same `/api` routes and are served by `site/serve.py`, a
-standard-library proxy that listens on `127.0.0.1:8080` and forwards an explicit
-allowlist of API routes to the SIRUS backend at `127.0.0.1:8000`. The pages are
-not mounted inside FastAPI, use no frontend framework, and make no third-party
-network requests.
-
-Start the helper with:
-
-```powershell
-# Stable V1 (default): proxies only to 127.0.0.1:8000
 python .\site\serve.py --backend v1 --port 8080
 ```
 
-Keep its window open while using either page and press `Ctrl+C` to stop it.
+Open [SIRUS](http://127.0.0.1:8080/) or [interactive API documentation](http://127.0.0.1:8000/docs). Upload a PDF, TXT or DOCX and ask a question. The default upload limit is 10 MB.
 
-For an isolated V2 preview, start the approved Phase86 stack manually, then use a
-different local UI port. The proxy accepts only these named loopback backends:
+For a fictional demonstration, use the five numbered documents in `examples/northstar-cold-chain/` and the accompanying `DEMO_QUESTIONS.txt`. Documents are not indexed automatically.
+
+### Experimental V2 preview
+
+Follow the isolated evaluation setup in the [runbook](docs/runbook.md) and [progress log](docs/v2/PROGRESS.md) before starting the preview. The Phase86 lifecycle script requires its documented local prerequisites and configuration; it is not a fresh-install bootstrap script.
+
+Once the corresponding preview APIs are running:
 
 ```powershell
-# V2 baseline: 127.0.0.1:8002 -> http://127.0.0.1:8082/
 python .\site\serve.py --backend v2-baseline --port 8082
-# V2 optimized: 127.0.0.1:8001 -> http://127.0.0.1:8081/
+# Or, in a separate terminal:
 python .\site\serve.py --backend v2-optimized --port 8081
 ```
 
-The UI displays the active configuration and marks both V2 choices
-**Experimental**. Never use a V2 preview process against V1 collections or data.
+The proxy accepts named loopback backends only. Both previews are explicitly marked experimental.
 
-## API endpoints
+## API at a glance
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/health/live` | Process liveness (does not require dependencies) |
-| `GET` | `/health/ready` | 200 only when SQLite, Qdrant, embedding model, and LLM model are usable |
-| `GET` | `/system/version` | Application name/version |
-| `GET` | `/system/status` | Profile, uptime, models, service hosts, checks, artifact status |
-| `GET` | `/system/preflight` | Hardware summary and optional model artifact checks |
-| `POST` | `/documents/ingest` | Upload and index a PDF/TXT/DOCX |
-| `GET` | `/documents` | List indexed documents (`limit`, `offset`) |
-| `GET` | `/documents/{document_id}` | Document details and chunk summaries |
-| `POST` | `/documents/query` | Retrieve evidence and generate a grounded answer |
-| `POST` | `/documents/analyze` | Extract text and summarize a document (legacy analysis flow) |
-| `POST` | `/agent/generate` | General local-model generation |
-| `POST` | `/agent/execute_code` | Demo Python execution — do not expose publicly |
-
-Expected status codes: `200` success, `404` unknown document, `409` embedding
-model/collection incompatibility, `413` oversize upload, `415` unsupported type,
-`422` invalid/empty/unreadable document or invalid question, `503` unavailable
-dependency. Error responses use `{"detail": "..."}` and a `request_id`.
-
-### Ingestion behavior
-
-- Supported extensions are validated **and** magic-checked (`%PDF-`, DOCX ZIP
-  signature, text binary check).
-- Empty, corrupted, binary, or no-text documents are rejected honestly.
-- Duplicate content (same SHA-256 + embedding model + collection) returns the
-  existing record with `"duplicate": true` instead of inserting new vectors.
-- Chunk point IDs are deterministic UUIDv5 values (`document_id:page:index`), so
-  retries cannot silently duplicate points.
-- PDFs use embedded digital text first; OCR only runs for pages with fewer than
-  `PDF_NATIVE_TEXT_MIN_CHARS` characters.
-- DOCX and TXT have no reliable physical pages, so their citations use page `1`.
-
-## Example document ingestion
-
-Create a sample file:
+| GET | `/health/live` | Process liveness |
+| GET | `/health/ready` | Dependency, model and active-collection readiness |
+| GET | `/system/status` | System and model status |
+| POST | `/documents/ingest` | Upload and index a document |
+| GET | `/documents` | List indexed documents |
+| GET | `/documents/{document_id}` | Inspect document metadata |
+| POST | `/documents/query` | Retrieve evidence and generate an answer |
 
 ```powershell
-@"
-SIRUS is a private knowledge assistant.
-The project code name is ORION-7.
-The project lead is Ada Lovelace.
-The deployment region is the local workstation.
-"@ | Set-Content -Encoding utf8 .\sample.txt
+$body = @{ question = 'What are the key decisions?'; top_k = 4 } | ConvertTo-Json
+Invoke-RestMethod -Uri http://127.0.0.1:8000/documents/query `
+  -Method Post -ContentType 'application/json' -Body $body
 ```
 
-Upload it:
+Responses distinguish `evidence_retrieved` from `grounded`. Sources include document identity, chunk identity, page, retrieval score and excerpt. TXT/DOCX use page 1; PDF citations preserve physical page metadata. Hybrid rank scores are not probabilities or confidence percentages.
 
-```powershell
-curl.exe -X POST "http://localhost:8000/documents/ingest" `
-  -F "file=@C:\path\to\sample.txt"
-```
-
-Abbreviated response:
-
-```json
-{
-  "document_id": "6b1d7b5e-3f3a-4c9e-9f4f-0f0d5f3b8c21",
-  "filename": "sample.txt",
-  "page_count": 1,
-  "chunk_count": 1,
-  "duplicate": false,
-  "embedding_model": "nomic-embed-text",
-  "chunks": [
-    {
-      "chunk_id": "d8c4e3a2-...",
-      "page": 1,
-      "chunk_index": 0,
-      "text_preview": "SIRUS is a private knowledge assistant..."
-    }
-  ]
-}
-```
-
-List and inspect documents:
-
-```powershell
-Invoke-RestMethod http://localhost:8000/documents
-Invoke-RestMethod http://localhost:8000/documents/<document_id>
-```
-
-## Demo files: Northstar Cold Chain
-
-The `examples/northstar-cold-chain/` folder contains a fictional demo pack for a
-made-up business called Northstar Cold Chain. All companies, people, suppliers,
-products, incidents, and figures in these files are invented. Nothing describes
-a real business.
-
-Upload the five numbered TXT documents one at a time through the website. SIRUS
-does **not** index them automatically. `DEMO_QUESTIONS.txt` contains answerable
-questions, a cross-document question, a document-filter example, and a question
-that should make SIRUS abstain. `README.txt` describes the pack.
-
-## Example question and answer
-
-```powershell
-$body = @{
-  question = "What is the project code name and who leads it?"
-  top_k = 4
-} | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8000/documents/query `
-  -Method Post -ContentType "application/json" -Body $body
-```
-
-Follow the retrieved evidence, the LLM should produce something like:
-
-```json
-{
-  "answer": "The project code name is ORION-7, and the project lead is Ada Lovelace [1].",
-  "model": "llama3.1:8b",
-  "grounded": false,
-  "evidence_retrieved": true,
-  "sources": [
-    {
-      "citation_id": 1,
-      "document_id": "6b1d7b5e-3f3a-4c9e-9f4f-0f0d5f3b8c21",
-      "document_name": "sample.txt",
-      "chunk_id": "d8c4e3a2-...",
-      "page": 1,
-      "chunk_index": 0,
-      "score": 0.78,
-      "text_preview": "SIRUS is a private knowledge assistant. The project code name is ORION-7..."
-    }
-  ]
-}
-```
-
-Ask a question with no supporting evidence:
-
-```powershell
-Invoke-RestMethod -Uri http://localhost:8000/documents/query -Method Post `
-  -ContentType "application/json" `
-  -Body (@{ question = "What is the population of Mars in 3024?" } | ConvertTo-Json)
-```
-
-Expected behavior: `grounded: false`, empty or low-relevance retrieval rejected by
-the threshold, and the fixed answer:
-
-> I could not find enough information in the indexed documents to answer that
-> question.
-
-If retrieval returns weakly related chunks, the system prompt still instructs the
-model to use only evidence and to admit insufficiency. `RETRIEVAL_SCORE_THRESHOLD`
-is the tuning knob; raise it to be stricter, lower it (or set `0`) for recall.
-
-## Example source references
-
-Every source is derived from an actual Qdrant payload, never invented:
-
-| Field | Meaning |
-| --- | --- |
-| `citation_id` | Number used as `[n]` in the answer |
-| `document_id` | Stable registry/Qdrant document UUID |
-| `document_name` | Sanitized uploaded filename |
-| `chunk_id` | Qdrant point ID for the exact passage |
-| `page` | 1-based PDF page, or `1` for TXT/DOCX |
-| `chunk_index` | Chunk order within that page |
-| `score` | Cosine similarity from Qdrant |
-| `text_preview` | Up to 300 characters of retrieved evidence |
-
-To trace an answer, take `document_id` to `/documents/{id}` and `chunk_id` to the
-Qdrant payload in the configured collection.
-
-## Running tests
+## Testing and reproducibility
 
 ```powershell
 python -m pytest -q
 ```
 
-The unit/API suite uses mock embedding, vector-store, and LLM adapters while using
-real SQLite and chunking/extraction code. Mocked tests do **not** prove that your
-Ollama/Qdrant installation works.
-
-Live integration test (requires the real stack and models):
+Latest reported checkpoint: **216 passed, 1 skipped, 7 warnings**. Unit/API tests use mocked model and vector-store adapters where appropriate; passing tests do not establish live model accuracy.
 
 ```powershell
-$env:SIRUS_INTEGRATION="1"
-$env:SIRUS_BASE_URL="http://localhost:8000"
-python -m pytest tests/integration -v
+# Against a running API; this smoke test ingests a test document.
+python scripts/e2e_smoke.py --base-url http://127.0.0.1:8000
 ```
 
-Standalone smoke script (starts from a running API):
+Evaluation scripts, configurations, raw artifacts and reports are retained separately from runtime data. See `evaluation/`, `scripts/`, `configs/` and `docs/v2/evaluations/` for the evaluation workflow.
 
-```powershell
-python scripts/e2e_smoke.py --base-url http://localhost:8000
+## Security and known limitations
+
+- Local inference and storage by design; initial model/dependency downloads may access the network. Keep services on loopback and use approved local endpoints.
+- No authentication or tenant isolation. Do not expose the API or UI to the public internet or a shared network.
+- Demo code execution is disabled by default and is not a production sandbox.
+- Retrieved documents may contain prompt injection. Verification does not eliminate this risk.
+- V2 exact-span verification is conservative: a single invalid verdict can reject an entire batch. A supported answer may remain unverified.
+- Small local models can miss claims, produce invalid quotations or generate incorrect answers. Abstention and grounding are not guaranteed.
+- Context budgets use estimated tokens; OCR quality varies. No delete/reindex HTTP endpoint is documented.
+- Full browser smoke coverage and production readiness remain unconfirmed.
+
+## Repository map
+
+```text
+app/          FastAPI, adapters, extraction, retrieval and orchestration
+  documents/  Extraction and document structure
+  rag/        Chunking, retrieval, prompts, budgeting and verification
+  services/   Ingestion, query and document registry
+  ai/         Local embedding and vector-store adapters
+site/         Conversational UI and allowlisted local proxy
+evaluation/   Labeled evaluation and metrics
+configs/      Isolated evaluation configurations
+scripts/      Smoke tests, evaluation runners and lifecycle tools
+tests/        Unit, API, integration and UI regressions
+examples/     Fictional demonstration documents
+docs/         Architecture, runbook, development and evaluation reports
 ```
 
-The smoke script ingests a unique text document, asks a grounded question,
-verifies citations, and asks an unrelated question to verify refusal.
+## Further reading
 
-## Common errors and fixes
+[Architecture](docs/architecture.md) · [Runbook](docs/runbook.md) · [Learning guide](docs/learning-guide.md) · [Release audit](docs/v2/evaluations/phase9-2-release-audit.md) · [Release preparation](docs/v2/evaluations/phase9-3-release-preparation.md) · [V2 progress](docs/v2/PROGRESS.md)
 
-| Symptom | Cause | Fix |
-| --- | --- | --- |
-| `/health/ready` returns 503 with `embeddings` unavailable | Ollama down or embedding model missing | Start Ollama; `ollama pull nomic-embed-text` |
-| `/health/ready` returns 503 with `llm` unavailable | LLM model missing | `ollama pull llama3.1:8b`, or change `LLM_MODEL` |
-| `409` mentioning vector dimensions/model | Embedding model changed under an existing collection | Use a new `QDRANT_COLLECTION` and re-ingest, or rebuild as described below |
-| `503` on ingest/query | Qdrant/Ollama down or model missing | Check `/health/ready`, service URLs, and container logs |
-| `422` "No extractable text" | Blank/scanned PDF with OCR disabled | Enable `OCR_ENABLED=true`; ensure EasyOCR weights exist |
-| First OCR request is very slow | EasyOCR downloading model weights | Pre-run OCR while online or mount a populated cache |
-| `413` | Upload exceeds `MAX_UPLOAD_MB` | Raise the limit deliberately or split the file |
-| `415` | Extension not in `ALLOWED_FILE_TYPES` | Convert the document or update configuration |
-| Duplicate upload returns existing ID | Idempotent SHA-256 duplicate policy | Expected; re-ingest under a new collection/model if a fresh index is required |
-| Docker API cannot reach Ollama | Wrong host from container | Compose uses `http://ollama:11434`; host Ollama uses `http://host.docker.internal:11434` |
-| Database is read-only in Docker | Named volume permissions | Remove the volume only if data is expendable, or fix ownership |
+For the detailed configuration reference and legacy operational examples, see [the previous README](docs/README-legacy.md). Its interface descriptions and some examples are historical; prefer the current README and runbook for release status and security guidance.
 
-Logs are structured and audit events are redacted. API errors do not expose
-host paths, credentials, or stack traces.
+## Future work
 
-## Current limitations
-
-- Single-user, unauthenticated local deployment. Multi-tenant auth and multiple
-  named knowledge bases are future work; collection name and document filters are
-  the extension points.
-- No delete/reindex HTTP endpoint yet. Rebuild instructions are below.
-- DOCX/TXT page numbers are always `1`; only PDFs have real page metadata.
-- OCR accuracy depends on scan quality; EasyOCR languages and DPI are configurable.
-- The similarity threshold is model-dependent. Tune it with your embedding model.
-- Structured sources are authoritative; the model's inline `[n]` markers are
-  instructed but not semantically re-verified.
-- Prompt injection inside documents is not fully mitigated; retrieved text is
-  evidence, not trusted instructions.
-- `/agent/execute_code` remains an unauthenticated demo endpoint.
-- Vectors created by versions before the document registry can still be queried,
-  but they do not appear in `GET /documents` until re-ingested (or migrated).
-- The audit database and vector store are separate stores; there is no distributed
-  transaction across them.
-
-## Changing the embedding model
-
-Embeddings from different models are not compatible even when dimensions match.
-SIRUS checks both the Qdrant vector size and the registry's model metadata and
-refuses incompatible ingestion with HTTP 409. **It never deletes existing data
-automatically.**
-
-Safest path (non-destructive):
-
-1. Set `EMBEDDING_MODEL=<new-model>`.
-2. Set `QDRANT_COLLECTION=documents_v2` (a new collection).
-3. Restart the API and re-upload your documents.
-4. The old collection and registry rows remain intact for rollback.
-
-Reusing the same collection name is a destructive migration. Only do it after a
-backup:
-
-```sql
--- after deleting the Qdrant collection yourself
-DELETE FROM documents;
-DELETE FROM collection_state;
-```
-
-Deleting only the Qdrant collection while leaving registry rows causes future
-duplicate uploads to be skipped. Back up `workbench-data` and `qdrant-data`
-volumes before any rebuild.
-
-## Project layout
-
-```
-app/
-  main.py                 FastAPI factory, lifespan, middleware, error handlers
-  dependencies.py         AppContainer wiring
-  config.py               Typed environment settings and validation
-  errors.py               User-facing exception taxonomy
-  api/
-    documents.py          Upload/list/detail/query/analyze routes + schemas
-    system.py             Health and system routes
-    agent.py              General generation and demo code execution
-  documents/extraction.py PDF/TXT/DOCX validation and extraction
-  rag/
-    chunking.py           Normalization and overlapping chunking
-    retrieval.py          Embedding + Qdrant search abstraction
-    prompts.py            Grounded system/user prompts
-  services/
-    ingestion.py          End-to-end ingestion orchestration
-    query.py              Retrieval + answer orchestration
-    document_registry.py  SQLite document/collection metadata
-  ai/
-    embedding_ollama.py   Ollama /api/embed adapter
-    vector_store_qdrant.py Qdrant REST adapter
-  ocr.py                  PyMuPDF native text + EasyOCR fallback
-  audit.py                Redacted SQLite audit events
-tests/                    Unit, API, extraction, and integration tests
-scripts/e2e_smoke.py      Live smoke test against a running API
-site/
-  index.html              Original light website interface
-  sirus-ui.html           Alternate dark space-style interface
-  serve.py                Standard-library proxy serving both pages on :8080
-examples/
-  northstar-cold-chain/   Fictional demo TXT pack (not auto-ingested)
-```
-
-## Documentation
-
-- [Architecture notes](docs/architecture.md)
-- [Local runbook](docs/runbook.md)
-- [Learning guide](docs/learning-guide.md)
-- [Epic 2 local models](docs/epic-2-local-models.md)
-- [Release preparation](docs/v2/evaluations/phase9-3-release-preparation.md)
+Independent evaluation labels, larger held-out corpora, more reliable claim verification, lower tail latency, complete browser validation and authenticated deployment. These are proposed directions, not implemented capabilities.
