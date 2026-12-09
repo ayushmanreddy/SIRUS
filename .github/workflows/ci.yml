@@ -1,18 +1,32 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [main]
+  pull_request:
 
 jobs:
-  quality:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: pip install -r requirements-dev.txt
-      - run: python -m compileall app
-      - run: pytest -q
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest
+
+  windows-powershell-51-lifecycle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - shell: powershell
+        run: python -m pip install -r requirements-dev.txt
+      - shell: powershell
+        run: |
+          $powershell51 = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+          & $powershell51 -NoProfile -Command "if (`$PSVersionTable.PSVersion.Major -ne 5) { exit 1 }"
+          if ($LASTEXITCODE -ne 0) { throw "Windows PowerShell 5.1 is required." }
+          python -m pytest tests/test_phase7_evaluation_script.py

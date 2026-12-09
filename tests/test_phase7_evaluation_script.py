@@ -2,6 +2,7 @@ from pathlib import Path
 import json
 import os
 import subprocess
+import sys
 
 import pytest
 
@@ -41,6 +42,10 @@ def test_evaluation_profiles_are_mutually_exclusive_on_shared_qdrant_port():
 
 
 POWERSHELL = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+requires_windows_powershell_51 = pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="requires Windows PowerShell 5.1 lifecycle runtime",
+)
 
 
 def _spawn_disposable(count):
@@ -61,6 +66,7 @@ def _cleanup(pids):
         subprocess.run(["taskkill.exe", "/PID", str(process_id), "/T", "/F"], capture_output=True)
 
 
+@requires_windows_powershell_51
 def test_stop_uses_powershell_51_for_zero_records(tmp_path):
     state = tmp_path / "state.json"; state.write_text("[]", encoding="ascii")
     completed = _stop_with_state(state)
@@ -69,6 +75,7 @@ def test_stop_uses_powershell_51_for_zero_records(tmp_path):
 
 
 @pytest.mark.parametrize("count", [1, 2])
+@requires_windows_powershell_51
 def test_stop_uses_powershell_51_for_one_and_multiple_owned_records(tmp_path, count):
     records = _spawn_disposable(count)
     if isinstance(records, dict):
@@ -82,6 +89,7 @@ def test_stop_uses_powershell_51_for_one_and_multiple_owned_records(tmp_path, co
         _cleanup([record["pid"] for record in records])
 
 
+@requires_windows_powershell_51
 def test_stop_retains_only_ownership_mismatch_after_partial_shutdown(tmp_path):
     records = _spawn_disposable(2)
     records[1]["start_time"] = "2000-01-01T00:00:00.0000000Z"

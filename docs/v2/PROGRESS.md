@@ -291,6 +291,12 @@ scripts (`2` syntax-valid), and the full suite (`216 passed, 1 skipped, 7
 third-party warnings`) in 67.72s. Citation links now assign matching source
 fragment IDs, expand their local evidence panel, and scroll to the selected
 source without changing API calls or rendering untrusted HTML.
+Phase 9.6 adds cross-platform CI coverage. Only the four Windows PowerShell 5.1
+lifecycle runtime cases skip outside Windows; static script assertions still run on
+Linux. The Windows job validates the actual Windows PowerShell 5.1 executable
+before running the lifecycle module. Local targeted/full regression with
+`E:\SIRUS-ENV\Scripts\python.exe`: `8 passed` / `216 passed, 1 skipped, 7
+warnings`; workflow YAML parses successfully.
 
 Phase 7.3 added the separately frozen `multidocument-v1` benchmark (20 queries:
 comparison, synthesis, conflicts, missing/partial evidence, and distractors) and
